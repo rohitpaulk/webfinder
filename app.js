@@ -10,7 +10,9 @@ const make = (tag, cls, text) => {
 // ---------- Icons ----------
 const S = (body, size = 20) => `<svg viewBox="0 0 ${size} ${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 const DOT = (cx, cy, r = 0.95) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="currentColor" stroke="none"/>`;
-const FOLDER = `<svg class="ico" viewBox="0 0 64 64"><path d="M5 13.6a3.5 3.5 0 0 1 3.5-3.5h15a3.5 3.5 0 0 1 2.47 1.03l2.56 2.54A3.5 3.5 0 0 0 31 14.6h24.5A3.5 3.5 0 0 1 59 18.1v32.4a3.5 3.5 0 0 1-3.5 3.5h-47A3.5 3.5 0 0 1 5 50.5z" fill="url(#fbk)"/><rect x="5" y="19" width="54" height="35" rx="3.5" fill="url(#fgr)"/></svg>`;
+const FOLDER = `<svg class="ico" viewBox="0 0 64 64"><path d="M5 13.6a3.5 3.5 0 0 1 3.5-3.5h12.4a3.5 3.5 0 0 1 2.47 1.03l2.56 2.54A3.5 3.5 0 0 0 28.4 14.6h27.1A3.5 3.5 0 0 1 59 18.1v32.4a3.5 3.5 0 0 1-3.5 3.5h-47A3.5 3.5 0 0 1 5 50.5z" fill="url(#fbk)"/><rect x="5" y="18.1" width="54" height="35.9" rx="3.5" fill="url(#fgr)"/></svg>`;
+// Tahoe shows a sheet of paper peeking out of folders that have contents.
+const FOLDER_FULL = FOLDER.replace('<rect x="5" y="18.1"', '<rect x="6.6" y="16.2" width="50.8" height="6" rx="1" fill="#fff"/><rect x="5" y="18.1"');
 const DOC = (label = '') => `<svg class="ico" viewBox="0 0 64 64"><path d="M15 4.75h23.5l12.75 12.75v39.75a2 2 0 0 1-2 2H15a2 2 0 0 1-2-2V6.75a2 2 0 0 1 2-2z" fill="#fff" stroke="#c7c7cc" stroke-width="1.5"/><path d="M38.5 4.75v10.75a2 2 0 0 0 2 2h10.75" fill="#f1f1f3" stroke="#c7c7cc" stroke-width="1.5" stroke-linejoin="round"/>${label ? `<text x="32.1" y="51" text-anchor="middle" font-size="8.5" font-weight="700" fill="#8e8e93" font-family="-apple-system,Helvetica,Arial,sans-serif">${label}</text>` : ''}</svg>`;
 const FINDER = `<svg viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="14" fill="url(#fbg)"/><path d="M35.6 2H48a14 14 0 0 1 14 14v32a14 14 0 0 1-14 14H38.8c-1.5-6.2-2.4-12.6-2.6-19.4H31c-2.3 0-3.2-1.7-2.5-3.6 2.4-6.6 4-14 4.9-21.8.4-5 1.2-10.6 2.2-15.2z" fill="url(#fface)"/><g stroke-width="3.2" stroke-linecap="round" fill="none"><path d="M19 20.5v7" stroke="var(--fi-feat-l)"/><path d="M46.5 20.5v7" stroke="var(--fi-feat-r)"/><path d="M13.5 44.5c10.5 7.6 25 8.2 37-1" stroke="var(--fi-feat-l)" clip-path="url(#fl)"/><path d="M13.5 44.5c10.5 7.6 25 8.2 37-1" stroke="var(--fi-feat-r)" clip-path="url(#fr)"/></g><rect x="2.5" y="2.5" width="59" height="59" rx="13.5" fill="none" stroke="var(--fi-rim)"/></svg>`;
 const I = {
@@ -124,7 +126,7 @@ function fmtDate(t) {
   return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} at ${time}`;
 }
 function iconHTML(e) {
-  if (e.kind === 'directory') return FOLDER;
+  if (e.kind === 'directory') return e.full ? FOLDER_FULL : FOLDER;
   if (e.thumb) return `<img class="ico thumb" src="${e.thumb}" alt="" draggable="false">`;
   const x = ext(e.name).toUpperCase();
   return DOC(/^[A-Z0-9]{1,4}$/.test(x) ? x : '');
@@ -307,6 +309,10 @@ async function makeEntry(handle, parent, up, key, dirPath) {
     } catch { /* unreadable file: leave metadata empty */ }
   } else if (wantsChildren(key)) {
     e.children = await readDir(handle, e, `${key}/`, [...dirPath, handle]);
+    e.full = e.children.length > 0;
+  } else {
+    e.full = false;
+    try { for await (const h of handle.values()) if (showHidden || !h.name.startsWith('.')) { e.full = true; break; } } catch { /* unreadable folder: show it empty */ }
   }
   return e;
 }
