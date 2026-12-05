@@ -1689,7 +1689,17 @@ win.addEventListener('drop', async (ev) => {
   ev.preventDefault();
   win.classList.remove('dragover');
   if (dragged) { dragged = null; setDropHi(null); return; }
-  const pending = [...ev.dataTransfer.items].filter((i) => i.kind === 'file').map((i) => i.getAsFileSystemHandle?.());
+  // Chrome refuses system folders (the home folder, Downloads, /Applications…): it shows its own
+  // "can't open this folder" dialog and then rejects with AbortError. A drop has no picker to cancel,
+  // so that AbortError always means a blocked folder; say so instead of failing silently.
+  const pending = [...ev.dataTransfer.items].filter((i) => i.kind === 'file').map((i) => {
+    const name = i.getAsFile()?.name;
+    return i.getAsFileSystemHandle?.().catch((err) => {
+      throw err.name !== 'AbortError' ? err : finderError(
+        `The folder “${name}” can’t be opened because your browser doesn’t allow websites to open system folders.`,
+        `Choose a folder inside “${name}” instead.`);
+    });
+  });
   const onSidebar = !!ev.target.closest('#sidebar');
   try {
     const handles = (await Promise.all(pending)).filter(Boolean);
