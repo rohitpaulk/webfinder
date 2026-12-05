@@ -60,6 +60,8 @@ const phone = navigator.userAgentData?.mobile || /iPhone|iPod|Android.+Mobile/.t
 if (phone || !('showDirectoryPicker' in window)) {
   $(phone ? 'mobile' : 'unsupported').hidden = false;
   $('window').hidden = true;
+  // Finder can't run here, but the Dock's apps still open.
+  document.querySelectorAll('.dock-app[data-url]').forEach((app) => { app.onclick = () => launchDockApp(app); });
   throw new Error('File System Access API not supported');
 }
 
@@ -1414,18 +1416,20 @@ dock.querySelectorAll('.dock-app').forEach(addDockTip);
 
 // Apps opened this session, and apps set to open at login, keep their running dot until they're quit.
 const dockRunning = new Set(JSON.parse(sessionStorage.getItem('dockRunning') || JSON.stringify(pref('dockLogin', []))));
+dockApps().forEach((a) => a.classList.toggle('running', dockRunning.has(a.dataset.name)));
+// setRunning and launchDockApp are function declarations that use no module state, so the phone and
+// unsupported-browser notices can wire up the Dock before the rest of the app stops loading.
 function setRunning(app, on) {
   app.classList.toggle('running', on);
-  dockRunning[on ? 'add' : 'delete'](app.dataset.name);
-  sessionStorage.setItem('dockRunning', JSON.stringify([...dockRunning]));
+  const names = [...document.querySelectorAll('.dock-app.running[data-url]')].map((a) => a.dataset.name);
+  sessionStorage.setItem('dockRunning', JSON.stringify(names));
 }
-dockApps().forEach((a) => a.classList.toggle('running', dockRunning.has(a.dataset.name)));
 // Opening a Dock app launches it: one bounce, starting 35ms after the click, and its running dot appears
 // 0.18s after the click. A running app just opens again, without bouncing. The apps aren't links, so Chrome
 // shows no URL bubble on hover; a same-tab app leaves the page once its bounce lands.
 let dockDragEnd = 0;
-dockApps().forEach((app) => app.addEventListener('click', () => {
-  if (Date.now() - dockDragEnd < 100) return;
+dockApps().forEach((app) => app.addEventListener('click', () => { if (Date.now() - dockDragEnd >= 100) launchDockApp(app); }));
+function launchDockApp(app) {
   const launch = !app.classList.contains('running');
   if (launch) {
     app.classList.add('launching');
@@ -1434,7 +1438,7 @@ dockApps().forEach((app) => app.addEventListener('click', () => {
   }
   if (!('sameTab' in app.dataset)) window.open(app.dataset.url, '_blank', 'noopener');
   else setTimeout(() => { location.href = app.dataset.url; }, launch ? 745 : 0);
-}));
+}
 
 // Dragging an app along the Dock moves it; the others slide out of its way.
 dock.addEventListener('mousedown', (ev) => {
