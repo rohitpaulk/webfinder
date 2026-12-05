@@ -385,7 +385,7 @@ svg { display: block; }
 :root { color-scheme: light dark; }
 @media (prefers-color-scheme: dark) {
   :root {
-    --sel: #0a5bd3; --hair: rgba(255, 255, 255, .1); --fg: rgba(255, 255, 255, .9); --accent: #3b9bff;
+    --sel: #0a5bd3; --hair: rgba(255, 255, 255, .1); --fg: rgba(255, 255, 255, .9); --accent: #0091ff;
     --win-bg: #1e2021; --win-edge: rgba(0, 0, 0, .85); --win-rim: rgba(255, 255, 255, .16); --tl-off: #48484b;
     --side-bg: rgba(22, 24, 30, .88); --side-rim: rgba(255, 255, 255, .17); --side-head: rgba(255, 255, 255, .56);
     --side-fg: rgba(255, 255, 255, .96); --side-ico: rgba(255, 255, 255, .96); --side-sel: rgba(255, 255, 255, .1);
