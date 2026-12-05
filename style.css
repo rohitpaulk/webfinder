@@ -103,6 +103,8 @@ svg { display: block; }
 .tb:disabled { opacity: .35; }
 .tb .chev svg { width: 12.5px; height: 12.5px; stroke-width: 1.75; }
 .tb.wide { min-width: 44px; }
+#group { padding: 0 4.5px; min-width: 0; }
+.pill:has(> #group) { margin-right: 1.5px; }
 .nav .tb { min-width: 31.5px; }
 .title { margin-left: -4px; font-size: 15px; font-weight: 700; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
 .window.inactive .title { opacity: .45; }
@@ -174,8 +176,9 @@ svg { display: block; }
 .window.inactive .row.selected .name { color: rgba(0, 0, 0, .88); }
 .window.inactive .row.selected .disc { color: rgba(0, 0, 0, .4); }
 
-/* Icon view */
-.iconview { --isz: 69px; min-height: 100%; display: grid; grid-template-columns: repeat(auto-fill, max(108px, calc(var(--isz) + 39px))); gap: 25px 4px; padding: 8px 8.5px; align-content: start; justify-content: start; }
+/* Icon view. Finder leaves a wide right margin: in a 1021pt window it shows 6 columns where 7 would fit
+   (and 5 with a 52pt wider sidebar), which a 135px right inset reproduces. */
+.iconview { --isz: 69px; min-height: 100%; display: grid; grid-template-columns: repeat(auto-fill, max(108px, calc(var(--isz) + 39px))); grid-auto-rows: calc(var(--isz) + 40px); gap: 17px 4px; padding: 8px 135px 8px 8.5px; align-content: start; justify-content: start; }
 .cell { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .cicon { width: calc(var(--isz) + 11px); height: calc(var(--isz) + 3px); margin-top: 2px; padding: 4px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
 .cicon .ico { width: var(--isz); height: var(--isz); }
