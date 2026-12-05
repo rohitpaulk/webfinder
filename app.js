@@ -115,19 +115,45 @@ const KINDS = { png: 'PNG image', jpg: 'JPEG image', jpeg: 'JPEG image', gif: 'G
 const kindOf = (e) => e.kind === 'directory' ? 'Folder' : KINDS[ext(e.name)] || (e.type.startsWith('image/') ? 'Image' : e.type.startsWith('text/') ? 'Plain Text' : 'Document');
 const TEXT_EXT = /\.(txt|md|markdown|json|js|mjs|cjs|ts|tsx|jsx|css|scss|html?|xml|svg|csv|tsv|ya?ml|toml|ini|cfg|conf|log|sh|bash|zsh|py|rb|go|rs|java|kt|swift|c|h|cpp|hpp|cs|php|sql|env|gitignore|lock)$/i;
 const fmtSize = (n) => n == null ? '--' : n === 0 ? 'Zero bytes' : n < 1000 ? `${n} bytes` : n < 1e6 ? `${Math.round(n / 1e3)} KB` : n < 1e9 ? `${(n / 1e6).toFixed(1)} MB` : `${(n / 1e9).toFixed(2)} GB`;
+// Intl formatters are expensive to build, so make them once rather than per row.
+const TIME_FMT = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
+const DAY_FMT = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 function fmtDate(t) {
   if (t == null) return '--';
   const d = new Date(t), now = new Date();
-  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const time = TIME_FMT.format(d);
   const day = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diff = Math.round((day(now) - day(d)) / 864e5);
   if (diff === 0) return `Today at ${time}`;
   if (diff === 1) return `Yesterday at ${time}`;
-  return `${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })} at ${time}`;
+  return `${DAY_FMT.format(d)} at ${time}`;
+}
+// Image thumbnails get an object URL only once they scroll near the viewport.
+const lazyThumbs = new Map();
+let thumbSeq = 0;
+const thumbURL = (e) => e.thumb ?? (e.file ? (e.thumb = URL.createObjectURL(e.file)) : null);
+const thumbObserver = new IntersectionObserver((seen) => {
+  for (const x of seen) {
+    if (!x.isIntersecting) continue;
+    thumbObserver.unobserve(x.target);
+    const e = lazyThumbs.get(x.target.dataset.tid);
+    if (e) x.target.src = thumbURL(e);
+  }
+}, { rootMargin: '400px' });
+const observeThumbs = () => document.querySelectorAll('img.thumb[data-tid]:not([src])').forEach((i) => thumbObserver.observe(i));
+// Icons are parsed once per distinct markup and cloned, instead of parsing an SVG string per item.
+const iconTemplates = new Map();
+function iconNode(e) {
+  const html = iconHTML(e);
+  if (html.includes('data-tid')) { const t = document.createElement('template'); t.innerHTML = html; return t.content; }
+  let t = iconTemplates.get(html);
+  if (!t) { t = document.createElement('template'); t.innerHTML = html; iconTemplates.set(html, t); }
+  return t.content.cloneNode(true);
 }
 function iconHTML(e) {
   if (e.kind === 'directory') return e.full ? FOLDER_FULL : FOLDER;
-  if (e.thumb) return `<img class="ico thumb" src="${e.thumb}" alt="" draggable="false">`;
+  if (e.file) { const id = String(++thumbSeq); lazyThumbs.set(id, e); return `<img class="ico thumb" data-tid="${id}" alt="" draggable="false">`; }
   const x = ext(e.name).toUpperCase();
   return DOC(/^[A-Z0-9]{1,4}$/.test(x) ? x : '');
 }
@@ -300,21 +326,55 @@ const goUp = () => !tagMode && path.length > 1 && navigate(path.slice(0, -1));
 const wantsChildren = (key) => expanded.has(key) || (view === 'columns' && !!anchor && (anchor === key || anchor.startsWith(`${key}/`)));
 
 async function makeEntry(handle, parent, up, key, dirPath) {
-  const e = { key, name: handle.name, kind: handle.kind, handle, parent, up, dirPath, size: null, modified: null, type: '', thumb: null, children: null };
-  if (handle.kind === 'file') {
-    try {
-      const f = await handle.getFile();
-      Object.assign(e, { size: f.size, modified: f.lastModified, type: f.type });
-      if (f.type.startsWith('image/') && f.size < 30e6) e.thumb = URL.createObjectURL(f);
-    } catch { /* unreadable file: leave metadata empty */ }
-  } else if (wantsChildren(key)) {
+  // Size, date, thumbnail and "has contents" arrive later from fillMeta, so a big folder shows its names at once.
+  const e = { key, name: handle.name, kind: handle.kind, handle, parent, up, dirPath, size: null, modified: null, type: '', thumb: null, file: null, full: null, meta: false, children: null };
+  if (handle.kind === 'directory' && wantsChildren(key)) {
     e.children = await readDir(handle, e, `${key}/`, [...dirPath, handle]);
     e.full = e.children.length > 0;
-  } else {
-    e.full = false;
-    try { for await (const h of handle.values()) if (showHidden || !h.name.startsWith('.')) { e.full = true; break; } } catch { /* unreadable folder: show it empty */ }
   }
   return e;
+}
+async function readMeta(e) {
+  if (e.meta) return;
+  e.meta = true;
+  if (e.kind === 'file') {
+    try {
+      const f = await e.handle.getFile();
+      Object.assign(e, { size: f.size, modified: f.lastModified, type: f.type });
+      if (f.type.startsWith('image/') && f.size < 30e6) e.file = f;
+    } catch { /* unreadable file: leave metadata empty */ }
+  } else if (e.full == null) {
+    e.full = false;
+    try { for await (const h of e.handle.values()) if (showHidden || !h.name.startsWith('.')) { e.full = true; break; } } catch { /* unreadable folder: show it empty */ }
+  }
+}
+// Reads metadata in batches and updates the items already on screen in place.
+async function fillMeta(list, token = loadToken) {
+  const todo = list.filter((e) => !e.meta);
+  for (let i = 0; i < todo.length; i += 300) {
+    const batch = todo.slice(i, i + 300);
+    await Promise.all(batch.map(readMeta));
+    if (token !== loadToken) return;
+    patchMeta(batch);
+  }
+  // Sorting by date, size or kind, and the column and gallery panes, need the full metadata.
+  if (todo.length && (sort.key !== 'name' || view === 'columns' || view === 'gallery')) renderItems();
+}
+function patchMeta(list) {
+  const nodes = new Map();
+  for (const n of $('content').querySelectorAll('[data-key]')) nodes.set(n.dataset.key, n);
+  for (const e of list) {
+    const n = nodes.get(e.key);
+    if (!n) continue;
+    const ico = n.querySelector('.cicon, .icon');
+    if (ico) ico.replaceChildren(iconNode(e));
+    if (n.classList.contains('row')) {
+      n.querySelector('.date').textContent = fmtDate(e.modified);
+      n.querySelector('.size').textContent = e.kind === 'directory' ? '--' : fmtSize(e.size);
+      n.querySelector('.kind').textContent = kindOf(e);
+    }
+  }
+  observeThumbs();
 }
 async function readDir(dir, up, prefix, dirPath) {
   const handles = [];
@@ -322,7 +382,11 @@ async function readDir(dir, up, prefix, dirPath) {
   return Promise.all(handles.map((h) => makeEntry(h, dir, up, prefix + h.name, dirPath)));
 }
 async function loadChildren(e) {
-  if (e.kind === 'directory' && !e.children) e.children = await readDir(e.handle, e, `${e.key}/`, [...e.dirPath, e.handle]);
+  if (e.kind === 'directory' && !e.children) {
+    e.children = await readDir(e.handle, e, `${e.key}/`, [...e.dirPath, e.handle]);
+    e.full = e.children.length > 0;
+    fillMeta(e.children).catch(fail);
+  }
   return e.children || [];
 }
 async function childHandle(dir, name) {
@@ -369,11 +433,13 @@ async function refresh() {
   const next = tagMode ? await readTagged(tagMode) : await readDir(cwd(), null, '', path);
   if (token !== loadToken) { allEntries(next).forEach((e) => e.thumb && URL.revokeObjectURL(e.thumb)); return; }
   tree = next;
+  lazyThumbs.clear();
   const keys = new Set(allEntries().map((e) => e.key));
   selection = new Set([...selection].filter((k) => keys.has(k)));
   if (!keys.has(anchor)) anchor = [...selection].at(-1) ?? null;
   render();
   old.forEach((u) => URL.revokeObjectURL(u));
+  await fillMeta(allEntries(), token);
 }
 
 async function toggleExpand(e, open = !expanded.has(e.key)) {
@@ -390,9 +456,9 @@ function cmp(a, b) {
   let r;
   if (va == null && vb != null) r = -1;
   else if (vb == null && va != null) r = 1;
-  else if (typeof va === 'string') r = va.localeCompare(vb, undefined, { numeric: true, sensitivity: 'base' });
+  else if (typeof va === 'string') r = collator.compare(va, vb);
   else r = (va ?? 0) - (vb ?? 0);
-  if (r === 0 && sort.key !== 'name') r = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+  if (r === 0 && sort.key !== 'name') r = collator.compare(a.name, b.name);
   return sort.asc ? r : -r;
 }
 const sorted = (list) => [...(list || [])].sort(cmp);
@@ -428,6 +494,7 @@ function decorate(n, e) {
 function render() {
   renderItems();
   renderChrome();
+  observeThumbs();
 }
 
 function renderChrome() {
@@ -544,6 +611,7 @@ function renderItems() {
   if (view === 'columns') renderColumns(true); else { $('columnview').replaceChildren(); colCache = []; }
   if (view === 'gallery') renderGallery(true); else $('galleryview').replaceChildren();
   renderStatus();
+  observeThumbs();
 }
 
 function renderList() {
@@ -560,7 +628,7 @@ function renderList() {
       disc.ondblclick = (ev) => ev.stopPropagation();
     }
     const icon = make('span', 'icon');
-    icon.innerHTML = iconHTML(e);
+    icon.append(iconNode(e));
     name.append(...[disc, icon, make('span', 'label', e.name), tagDots(e)].filter(Boolean));
     r.append(name, make('div', 'c date', fmtDate(e.modified)), make('div', 'c size', e.kind === 'directory' ? '--' : fmtSize(e.size)), make('div', 'c kind', kindOf(e)));
     return r;
@@ -571,7 +639,7 @@ function renderIcons() {
   $('iconview').replaceChildren(...rows().map(({ e }) => {
     const c = decorate(make('div', 'cell'), e);
     const icon = make('div', 'cicon');
-    icon.innerHTML = iconHTML(e);
+    icon.append(iconNode(e));
     const name = make('div', 'cname');
     name.append(...[tagDots(e), make('span', 'label', e.name)].filter(Boolean));
     c.append(icon, name);
@@ -666,7 +734,7 @@ function renderGallery(full = false) {
   stage.replaceChildren();
   pane.replaceChildren();
   if (!e) return;
-  stage.innerHTML = e.thumb ? `<img src="${e.thumb}" alt="" draggable="false">` : iconHTML(e);
+  stage.innerHTML = thumbURL(e) ? `<img src="${thumbURL(e)}" alt="" draggable="false">` : iconHTML(e);
   pane.append(previewPane(e, false));
   const thumb = gv.querySelector(`.gthumb[data-key="${CSS.escape(e.key)}"]`);
   if (thumb) {
@@ -680,7 +748,7 @@ function previewPane(e, withArt = true) {
   const p = make('div', 'pane');
   if (withArt) {
     const art = make('div', 'pane-art');
-    art.innerHTML = e.thumb ? `<img src="${e.thumb}" alt="" draggable="false">` : iconHTML(e);
+    art.innerHTML = thumbURL(e) ? `<img src="${thumbURL(e)}" alt="" draggable="false">` : iconHTML(e);
     p.append(art);
   }
   p.append(make('div', 'pane-name', e.name), make('div', 'pane-sub', e.kind === 'directory' ? 'Folder' : `${kindOf(e)} – ${fmtSize(e.size)}`));
@@ -849,7 +917,7 @@ async function showInfo() {
   $('info-title').textContent = `${t.name} Info`;
   const top = make('div', 'info-top');
   const art = make('div', 'info-art');
-  art.innerHTML = t.thumb ? `<img src=\"${t.thumb}\" alt=\"\" draggable=\"false\">` : iconHTML(t);
+  art.innerHTML = thumbURL(t) ? `<img src="${thumbURL(t)}" alt="" draggable="false">` : iconHTML(t);
   const sizeLine = make('div', 'info-size', t.kind === 'directory' ? 'Calculating size…' : fmtSize(t.size));
   const meta = make('div', 'info-meta');
   meta.append(make('div', 'info-name', t.name), sizeLine, make('div', 'info-sub', `Modified: ${fmtDate(t.modified)}`));

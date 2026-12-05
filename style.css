@@ -158,7 +158,7 @@ svg { display: block; }
 .lhead .sorted .sortchev { visibility: visible; }
 .lhead .sorted.asc .sortchev { transform: rotate(180deg); }
 .rows { flex: 1; padding: 0 10px 10px; background: repeating-linear-gradient(transparent 0 24px, #f4f5f5 24px 48px) content-box; }
-.row { height: 24px; align-items: center; border-radius: 5px; }
+.row { height: 24px; align-items: center; border-radius: 5px; content-visibility: auto; contain-intrinsic-size: auto 24px; }
 .row .c { padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgba(0, 0, 0, .5); }
 .row .name { display: flex; align-items: center; color: rgba(0, 0, 0, .88); }
 .row .size { text-align: right; }
@@ -179,7 +179,8 @@ svg { display: block; }
 /* Icon view. Finder leaves a wide right margin: in a 1021pt window it shows 6 columns where 7 would fit
    (and 5 with a 52pt wider sidebar), which a 135px right inset reproduces. */
 .iconview { --isz: 69px; min-height: 100%; display: grid; grid-template-columns: repeat(auto-fill, max(108px, calc(var(--isz) + 39px))); grid-auto-rows: calc(var(--isz) + 40px); gap: 17px 4px; padding: 8px 135px 8px 8.5px; align-content: start; justify-content: start; }
-.cell { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+/* Off-screen items skip layout and paint, so folders with thousands of items open quickly. */
+.cell { display: flex; flex-direction: column; align-items: center; gap: 1px; content-visibility: auto; contain-intrinsic-size: auto 108px auto 109px; }
 .cicon { width: calc(var(--isz) + 11px); height: calc(var(--isz) + 3px); margin-top: 2px; padding: 4px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
 .cicon .ico { width: var(--isz); height: var(--isz); }
 .cicon img.thumb { width: auto; height: auto; max-width: calc(var(--isz) - 9px); max-height: calc(var(--isz) - 9px); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
