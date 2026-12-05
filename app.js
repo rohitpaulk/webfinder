@@ -99,7 +99,7 @@ let selection = new Set();  // selected keys
 let anchor = null;          // last clicked or keyboard-selected key
 let sort = { key: 'name', asc: true };
 let view = pref('view', 'list');
-let showPathBar = pref('showPathBar', true), showStatusBar = pref('showStatusBar', true), showSidebar = pref('showSidebar', true);
+let showPathBar = pref('showPathBar', false), showStatusBar = pref('showStatusBar', true), showSidebar = pref('showSidebar', true);
 let showHidden = false;
 let active = true;
 let tagDB = pref('tags', {}); // "<place id>/<path inside the place>" -> [tag ids]
