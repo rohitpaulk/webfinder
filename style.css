@@ -296,6 +296,15 @@ svg { display: block; }
 /* The drawn Finder and Trash fill 60 of their 64 units; app images follow Apple's 824/1024 grid. */
 .dock-app svg { width: 44.8px; height: 44.8px; margin: 3.6px; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .25)); }
 .dock-app img { display: block; width: 52px; height: 52px; -webkit-user-drag: none; }
+/* Pressing an icon darkens it to about 43% at once (brightness .49 renders as .43 in Chrome); launching an app bounces it once, 16pt in 0.71s, like a falling ball. */
+.dock-app:active img { filter: brightness(.49); }
+.dock-app:active svg { filter: brightness(.49) drop-shadow(0 1px 1.5px rgba(0, 0, 0, .25)); }
+.dock-app.launching img { animation: dock-bounce .71s; }
+@keyframes dock-bounce {
+  0% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
+  50% { transform: translateY(-16px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); }
+  100% { transform: none; }
+}
 .dock-app.running::after { content: ""; position: absolute; left: 50%; bottom: 4.25px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--dock-dot); }
 /* App name above the icon: a 26pt glass capsule with a 7pt pointer ending 7.5pt above the Dock (shape set in app.js).
    It appears at once and switches between icons at once, and only fades when the pointer leaves the Dock. */
