@@ -17,17 +17,17 @@ const I = {
   apple: `<svg viewBox="56.3 80.3 1112.4 1112.4" fill="currentColor"><path d="M622 416C608 344 646 262 699 221C739 191 788 174 831 173C837 237 809 305 766 351C727 390 672 416 622 416Z"/><path d="M635 449C593 449 540 404 478 404C347 400 237 535 237 693C237 815 282 920 347 1009C388 1065 429 1100 479 1100C533 1100 566 1056 622 1056C682 1056 720 1100 774 1100C829 1100 868 1064 910 1008C946 960 972 906 988 854C915 835 854 764 854 684C854 607 903 540 976 511C938 444 869 404 796 404C724 404 679 449 635 449Z"/></svg>`,
   back: S('<path d="M12.5 4.5 7 10l5.5 5.5"/>'),
   forward: S('<path d="M7.5 4.5 13 10l-5.5 5.5"/>'),
-  icons: S('<rect x="3" y="3" width="5.75" height="5.75" rx="1.4"/><rect x="11.25" y="3" width="5.75" height="5.75" rx="1.4"/><rect x="3" y="11.25" width="5.75" height="5.75" rx="1.4"/><rect x="11.25" y="11.25" width="5.75" height="5.75" rx="1.4"/>'),
-  list: S(`<path d="M7.5 5.5h9.5M7.5 10h9.5M7.5 14.5h9.5"/>${DOT(3.75, 5.5)}${DOT(3.75, 10)}${DOT(3.75, 14.5)}`),
-  columns: S('<rect x="2.5" y="3.5" width="15" height="13" rx="2.2"/><path d="M7.5 3.5v13M12.5 3.5v13"/>'),
-  gallery: S('<rect x="2.5" y="3" width="15" height="10.5" rx="2"/><g fill="currentColor" stroke="none"><rect x="2.5" y="15.25" width="2.3" height="2.3" rx=".4"/><rect x="5.68" y="15.25" width="2.3" height="2.3" rx=".4"/><rect x="8.85" y="15.25" width="2.3" height="2.3" rx=".4"/><rect x="12.02" y="15.25" width="2.3" height="2.3" rx=".4"/><rect x="15.2" y="15.25" width="2.3" height="2.3" rx=".4"/></g>'),
+  icons: S('<rect x="3.5" y="3.5" width="5.5" height="5.5" rx="1.4"/><rect x="11" y="3.5" width="5.5" height="5.5" rx="1.4"/><rect x="3.5" y="11" width="5.5" height="5.5" rx="1.4"/><rect x="11" y="11" width="5.5" height="5.5" rx="1.4"/>'),
+  list: S(`<g stroke-width="1.75"><path d="M7.5 4.6h10M7.5 10h10M7.5 15.4h10"/></g>${DOT(2.85, 4.6, 1.25)}${DOT(2.85, 10, 1.25)}${DOT(2.85, 15.4, 1.25)}`),
+  columns: S('<g stroke-width="1.75"><rect x="1.5" y="3.6" width="17" height="12.8" rx="2.2"/><path d="M7.17 3.6v12.8M12.83 3.6v12.8"/></g>'),
+  gallery: S('<rect x="1.75" y="3.6" width="16.5" height="8.75" rx="2" stroke-width="1.75"/><g fill="currentColor" stroke="none"><rect x="0.875" y="14.5" width="2.85" height="2.75" rx=".5"/><rect x="4.725" y="14.5" width="2.85" height="2.75" rx=".5"/><rect x="8.575" y="14.5" width="2.85" height="2.75" rx=".5"/><rect x="12.425" y="14.5" width="2.85" height="2.75" rx=".5"/><rect x="16.275" y="14.5" width="2.85" height="2.75" rx=".5"/></g>'),
   share: S('<path d="M10 2.75v9.5M6.75 5.75 10 2.5l3.25 3.25"/><path d="M7 8.25H5.75a1.5 1.5 0 0 0-1.5 1.5v6a1.5 1.5 0 0 0 1.5 1.5h8.5a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H13"/>'),
   tag: S(`<path d="M3 4.5v4.3a1.5 1.5 0 0 0 .44 1.06l6.7 6.7a1.5 1.5 0 0 0 2.12 0l4.3-4.3a1.5 1.5 0 0 0 0-2.12l-6.7-6.7A1.5 1.5 0 0 0 8.8 3H4.5A1.5 1.5 0 0 0 3 4.5z"/>${DOT(6.6, 6.6, 1.1)}`),
   more: S(`${DOT(4.5, 10, 1.4)}${DOT(10, 10, 1.4)}${DOT(15.5, 10, 1.4)}`),
   groupby: S('<path d="M1.25 1.9h17.5M1.25 11.5h17.5"/><rect x="1.5" y="4.75" width="4.5" height="3.9" rx=".9"/><rect x="7.75" y="4.75" width="4.5" height="3.9" rx=".9"/><rect x="14" y="4.75" width="4.5" height="3.9" rx=".9"/><rect x="1.5" y="14.4" width="4.5" height="3.9" rx=".9"/><rect x="7.75" y="14.4" width="4.5" height="3.9" rx=".9"/><rect x="14" y="14.4" width="4.5" height="3.9" rx=".9"/>'),
-  recents: S('<circle cx="10" cy="10" r="7.25"/><path d="M10 5.75V10l2.75 2"/>'),
-  shared: S('<path d="M2.75 5.75c0-.83.67-1.5 1.5-1.5h3.1l1.6 1.6h6.8c.83 0 1.5.67 1.5 1.5v2.4M10.5 16.25H4.25c-.83 0-1.5-.67-1.5-1.5v-9"/><circle cx="15" cy="12.25" r="1.75"/><path d="M12.25 17.25c.3-1.5 1.4-2.3 2.75-2.3s2.45.8 2.75 2.3"/>'),
-  chev: S('<path d="M3.5 4.75 6 7.25l2.5-2.5"/>', 12),
+  recents: S('<circle cx="10" cy="10" r="7.25"/><path d="M10 5.6V10H6.4"/>'),
+  shared: S('<g transform="translate(0 1.25)"><path d="M11 6H7.6L6.1 4.5H2.25A1.5 1.5 0 0 0 .75 6v8.5A1.5 1.5 0 0 0 2.25 16h12.75a1.5 1.5 0 0 0 1.5-1.5v-4M.75 8.25H11"/><mask id="shm"><rect x="-2" y="-2" width="25" height="25" fill="#fff"/><circle cx="16.75" cy="4.35" r="1.35" fill="#000"/><path d="M14.3 7.95a2.5 2.5 0 0 1 4.9 0z" fill="#000"/></mask><circle cx="16.75" cy="5.5" r="3.9" fill="currentColor" stroke="none" mask="url(#shm)"/></g>'),
+  chev: S('<path d="M2.75 4.6 6 7.85l3.25-3.25"/>', 12),
   search: S('<circle cx="8.75" cy="8.75" r="5.25"/><path d="m12.6 12.6 4.15 4.15"/>'),
   folder: S('<path d="M2.75 5.75c0-.83.67-1.5 1.5-1.5h3.1l1.6 1.6h6.8c.83 0 1.5.67 1.5 1.5v7.4c0 .83-.67 1.5-1.5 1.5H4.25c-.83 0-1.5-.67-1.5-1.5z"/><path d="M2.75 8.25h14.5"/>'),
   plus: S('<circle cx="10" cy="10" r="7.25"/><path d="M10 6.75v6.5M6.75 10h6.5"/>'),
@@ -520,10 +520,11 @@ function renderPathBar() {
 }
 
 function renderStatus() {
-  if (!place) return void ($('status').textContent = '');
+  $('iconsize').hidden = view !== 'icons' || !place;
+  if (!place) return void ($('status-text').textContent = '');
   const n = view === 'columns' || query() ? rows().length : tree.length;
   const sel = selection.size;
-  $('status').textContent = sel ? `${sel} of ${n} selected` : plural(n, 'item');
+  $('status-text').textContent = sel ? `${sel} of ${n} selected` : plural(n, 'item');
 }
 
 function renderItems() {
@@ -1313,6 +1314,16 @@ $('tl-close').onclick = $('tl-min').onclick = hideWindow;
 $('tl-zoom').onclick = zoomWindow;
 $('dock-finder').onclick = showWindow;
 document.querySelectorAll('.viewseg [data-view]').forEach((b) => { b.onclick = () => setView(b.dataset.view).catch(fail); });
+// Icon size slider in the status bar, like Finder's: scales icon view and is remembered.
+function setIconSize(px) {
+  const z = $('iconsize');
+  z.value = px;
+  z.style.setProperty('--p', `${((px - z.min) / (z.max - z.min)) * 100}%`);
+  $('iconview').style.setProperty('--isz', `${px}px`);
+  localStorage.setItem('iconSize', JSON.stringify(+px));
+}
+setIconSize(pref('iconSize', 69));
+$('iconsize').oninput = (e) => setIconSize(+e.target.value);
 $('share').onclick = () => shareSelected().catch(fail);
 $('tag').onclick = () => { const r = $('tag').getBoundingClientRect(); showMenu(tagButtonMenu(), r.left, r.bottom + 4); };
 $('group').onclick = () => {
