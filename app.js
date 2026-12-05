@@ -23,7 +23,10 @@ const I = {
   gallery: S('<rect x="2.5" y="3" width="15" height="10" rx="2"/><path d="M3 16.5h2.5M8.75 16.5h2.5M14.5 16.5H17"/>'),
   share: S('<path d="M10 2.75v9.5M6.75 5.75 10 2.5l3.25 3.25"/><path d="M7 8.25H5.75a1.5 1.5 0 0 0-1.5 1.5v6a1.5 1.5 0 0 0 1.5 1.5h8.5a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H13"/>'),
   tag: S(`<path d="M3 4.5v4.3a1.5 1.5 0 0 0 .44 1.06l6.7 6.7a1.5 1.5 0 0 0 2.12 0l4.3-4.3a1.5 1.5 0 0 0 0-2.12l-6.7-6.7A1.5 1.5 0 0 0 8.8 3H4.5A1.5 1.5 0 0 0 3 4.5z"/>${DOT(6.6, 6.6, 1.1)}`),
-  more: S(`<circle cx="10" cy="10" r="7.5"/>${DOT(6.6, 10)}${DOT(10, 10)}${DOT(13.4, 10)}`),
+  more: S(`${DOT(4.5, 10, 1.4)}${DOT(10, 10, 1.4)}${DOT(15.5, 10, 1.4)}`),
+  groupby: S('<rect x="2.5" y="4" width="4" height="4" rx=".9"/><rect x="8" y="4" width="4" height="4" rx=".9"/><rect x="13.5" y="4" width="4" height="4" rx=".9"/><path d="M2.5 12.5h15M2.5 16h15" stroke-dasharray="1.6 1.9"/>'),
+  recents: S('<circle cx="10" cy="10" r="7.25"/><path d="M10 5.75V10l2.75 2"/>'),
+  shared: S('<path d="M2.75 5.75c0-.83.67-1.5 1.5-1.5h3.1l1.6 1.6h6.8c.83 0 1.5.67 1.5 1.5v2.4M10.5 16.25H4.25c-.83 0-1.5-.67-1.5-1.5v-9"/><circle cx="15" cy="12.25" r="1.75"/><path d="M12.25 17.25c.3-1.5 1.4-2.3 2.75-2.3s2.45.8 2.75 2.3"/>'),
   chev: S('<path d="M3.5 4.75 6 7.25l2.5-2.5"/>', 12),
   search: S('<circle cx="8.75" cy="8.75" r="5.25"/><path d="m12.6 12.6 4.15 4.15"/>'),
   folder: S('<path d="M2.75 5.75c0-.83.67-1.5 1.5-1.5h3.1l1.6 1.6h6.8c.83 0 1.5.67 1.5 1.5v7.4c0 .83-.67 1.5-1.5 1.5H4.25c-.83 0-1.5-.67-1.5-1.5z"/><path d="M2.75 8.25h14.5"/>'),
@@ -1312,7 +1315,15 @@ $('dock-finder').onclick = showWindow;
 document.querySelectorAll('.viewseg [data-view]').forEach((b) => { b.onclick = () => setView(b.dataset.view).catch(fail); });
 $('share').onclick = () => shareSelected().catch(fail);
 $('tag').onclick = () => { const r = $('tag').getBoundingClientRect(); showMenu(tagButtonMenu(), r.left, r.bottom + 4); };
-$('action').onclick = () => { const r = $('action').getBoundingClientRect(); showMenu(actionMenu(), r.left, r.bottom + 4); };
+$('group').onclick = () => {
+  const r = $('group').getBoundingClientRect();
+  const by = (key, label) => ({ label, checked: sort.key === key, action: () => { sort = { key, asc: key === 'name' || key === 'kind' ? true : false }; render(); } });
+  showMenu([{ label: 'Sort By', disabled: true }, by('name', 'Name'), by('kind', 'Kind'), by('modified', 'Date Modified'), by('size', 'Size')], r.left, r.bottom + 6);
+};
+document.querySelectorAll('[data-soon]').forEach((n) => {
+  n.onclick = () => macAlert({ title: `${n.dataset.soon} isn’t available in the browser.`, message: 'Web pages can only see the folders you open. Use Open Folder… to add one to the sidebar.' });
+});
+$('action').onclick = () => { const r = $('action').getBoundingClientRect(); showMenu(actionMenu(), r.left, r.bottom + 6); };
 $('ql-close').onclick = closeQL;
 $('ql-open').onclick = () => qlUrl && window.open(qlUrl, '_blank');
 $('info-close').onclick = closeInfo;

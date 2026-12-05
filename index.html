@@ -43,6 +43,8 @@
   <aside id="sidebar" class="sidebar">
     <div class="sidebar-top drag"></div>
     <div class="side-scroll">
+      <div class="side-item" data-soon="Recents"><span class="sico" data-icon="recents"></span><span class="slabel">Recents</span></div>
+      <div class="side-item" data-soon="Shared"><span class="sico" data-icon="shared"></span><span class="slabel">Shared</span></div>
       <div class="side-section">Favorites</div>
       <div id="places"></div>
       <div id="open-folder" class="side-item add"><span class="sico" data-icon="plus"></span><span class="slabel">Open Folder…</span></div>
@@ -53,22 +55,28 @@
 
   <main class="main">
     <header id="toolbar" class="toolbar drag">
-      <div class="nav">
+      <div class="pill nav">
         <button id="back" class="tb" title="Back" data-icon="back" disabled></button>
+        <span class="pill-sep"></span>
         <button id="forward" class="tb" title="Forward" data-icon="forward" disabled></button>
       </div>
       <div id="title" class="title">Finder</div>
       <div class="spacer"></div>
-      <div class="viewseg">
+      <div class="pill viewseg">
         <button class="tb" data-view="icons" title="Icons" data-icon="icons"></button>
         <button class="tb" data-view="list" title="List" data-icon="list"></button>
         <button class="tb" data-view="columns" title="Columns" data-icon="columns"></button>
         <button class="tb" data-view="gallery" title="Gallery" data-icon="gallery"></button>
       </div>
-      <button id="share" class="tb" title="Share" data-icon="share" disabled></button>
-      <button id="tag" class="tb" title="Edit Tags" data-icon="tag" disabled></button>
-      <button id="action" class="tb wide" title="Action"><span data-icon="more"></span><span class="chev" data-icon="chev"></span></button>
-      <div id="search" class="search">
+      <div class="pill">
+        <button id="group" class="tb wide" title="Sort By"><span data-icon="groupby"></span><span class="chev" data-icon="chev"></span></button>
+      </div>
+      <div class="pill">
+        <button id="share" class="tb" title="Share" data-icon="share" disabled></button>
+        <button id="tag" class="tb" title="Edit Tags" data-icon="tag" disabled></button>
+        <button id="action" class="tb" title="Action" data-icon="more"></button>
+      </div>
+      <div id="search" class="search pill round">
         <button id="search-btn" class="tb" title="Search" data-icon="search"></button>
         <input id="filter" type="text" placeholder="Search" spellcheck="false" hidden>
       </div>
