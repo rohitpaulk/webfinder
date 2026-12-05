@@ -15,7 +15,7 @@
   /* Dock and its tooltips, solved from the real Dock over black and white wallpaper */
   --dock-bg: rgba(168, 168, 168, .345); --dock-rim: rgba(255, 255, 255, .2); --dock-shadow: rgba(0, 0, 0, .06);
   --dock-sep: none; --dock-sep-fx: brightness(.687) contrast(1.455); --dock-dot: none; --dock-dot-fx: brightness(.465) contrast(1.268);
-  --tip-bg: rgba(250, 250, 250, .69); --tip-rim: rgba(255, 255, 255, .61); --tip-fg: rgba(0, 0, 0, .85);
+  --tip-bg: rgba(250, 250, 250, .69); --tip-rim: rgba(255, 255, 255, .61); --tip-fg: rgba(0, 0, 0, .85); --tip-sep: rgba(0, 0, 0, .1); --menu-bg: rgba(248, 248, 248, .706);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -296,8 +296,8 @@ svg { display: block; }
 .dock-app { position: relative; display: block; width: 56px; height: 72px; padding: 10px 2px; cursor: default; }
 .dock-app img { display: block; width: 52px; height: 52px; -webkit-user-drag: none; }
 /* Pressing an icon darkens it to about 43% at once (brightness .49 renders as .43 in Chrome); launching an app bounces it once, 16pt in 0.71s, like a falling ball. */
-.dock-app:active img { filter: brightness(.49); }
-.dock-app.launching img { animation: dock-bounce .71s; }
+.dock-app:active img, .dock-app.menu-open img { filter: brightness(.49); }
+.dock-app.launching img { animation: dock-bounce .71s .035s; }
 @keyframes dock-bounce {
   0% { transform: none; animation-timing-function: cubic-bezier(.33, .67, .67, 1); }
   50% { transform: translateY(-16px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); }
@@ -314,9 +314,33 @@ svg { display: block; }
   opacity: 0; transition: opacity .27s ease-in-out;
 }
 /* 1pt rim, brighter on its outer half */
-.dock-tip::before { content: ""; position: absolute; inset: 0; background: var(--tip-rim); mask: var(--rim) 0 0 / 100% 100%; }
+.dock-tip::before, .dock-glass::before { content: ""; position: absolute; inset: 0; background: var(--tip-rim); mask: var(--rim) 0 0 / 100% 100%; }
 .dock-app:hover .dock-tip { opacity: 1; transition: none; }
 .dock:hover .dock-app:not(:hover) .dock-tip { transition: none; }
+/* No names while a Dock menu is open or an icon is being dragged. */
+.dock:has(.menu-open) .dock-tip, .dock:has(.dragging) .dock-tip { opacity: 0; transition: none; }
+.dock-app.dragging { z-index: 1; }
+.dock-app.dragging img { filter: none; }
+/* Dock menus, measured: 5pt padding, 24pt rows with 12pt text inset, 11.5pt separators, 12pt corners. */
+.menu.dock-menu {
+  padding: 5px; min-width: 0; border-radius: 12px; font-size: 13px; color: var(--tip-fg);
+  background: none; backdrop-filter: none; box-shadow: 0 6px 20px rgba(0, 0, 0, .16);
+}
+.dock-menu.sub { position: absolute; top: 0; }
+.dock-glass { position: absolute; left: 0; top: 0; width: 100%; z-index: -1; background: var(--menu-bg); backdrop-filter: blur(20px) saturate(3); clip-path: var(--shape); }
+.dock-menu .menu-item { position: relative; height: 24px; padding: 0 15px 0 12px; border-radius: 8px; }
+.dock-menu.has-sub > .menu-item { padding-right: 43px; }
+.dock-menu .menu-label { padding-right: 0; }
+.dock-menu .menu-item.open, .dock-menu .menu-item:not(.disabled):hover { background: #0b6dd4; color: #fff; }
+.dock-menu .menu-sep { margin: 5.25px 11px; background: var(--tip-sep); }
+.dock-chev { position: absolute; right: 13px; top: 6px; }
+.dock-check { position: absolute; left: 1px; width: 11px; text-align: center; font-size: 11px; font-weight: 600; }
+.dock-chev svg { width: 12px; height: 12px; stroke-width: 2.2; }
+/* A minimised window: its thumbnail, centred in the icon box, badged with the app's icon. */
+.dock-min { overflow: hidden; }
+.dock-thumb { position: relative; overflow: hidden; margin: 26px auto 0; translate: 0 -50%; }
+.dock-thumb .window { position: absolute; }
+.dock-badge { position: absolute; right: 2px; bottom: 9px; width: 20px !important; height: 20px !important; }
 /* In light mode the separator and dot subtract the glass's grey veil (58/255) from what's behind them, and the dot
    then darkens it to 59%, which the backdrop filters do exactly; in dark mode both are plain light marks. */
 .dock-sep { width: 1px; height: 54px; margin: 0 13px; background: var(--dock-sep); backdrop-filter: var(--dock-sep-fx); }
@@ -426,7 +450,7 @@ svg { display: block; }
     --fi-bg1: #2b2b2e; --fi-bg2: #0c0c0d; --fi-feat-l: #1ea4ff; --fi-feat-r: #0b0b0c; --fi-rim: rgba(255, 255, 255, .14);
     --dock-bg: rgba(60, 60, 60, .28); --dock-rim: rgba(255, 255, 255, .1); --dock-shadow: rgba(0, 0, 0, .03);
     --dock-sep: rgba(255, 255, 255, .27); --dock-sep-fx: none; --dock-dot: rgba(255, 255, 255, .55); --dock-dot-fx: none;
-    --tip-bg: rgba(39, 39, 39, .77); --tip-rim: rgba(255, 255, 255, .15); --tip-fg: rgba(255, 255, 255, .9);
+    --tip-bg: rgba(39, 39, 39, .77); --tip-rim: rgba(255, 255, 255, .15); --tip-fg: rgba(255, 255, 255, .9); --tip-sep: rgba(255, 255, 255, .12); --menu-bg: var(--tip-bg);
   }
   body { color: rgba(255, 255, 255, .88); background-image: linear-gradient(rgba(0, 0, 10, .42), rgba(0, 0, 10, .42)), url(wallpaper.jpg); }
 

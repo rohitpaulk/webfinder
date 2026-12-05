@@ -1315,7 +1315,7 @@ const MENUS = {
     '-',
     ...places.map((p) => ({ label: p.handle.name, action: () => openPlace(p) })),
   ],
-  window: () => [{ label: 'Minimize', key: '⌘M', action: hideWindow }, { label: 'Zoom', action: zoomWindow }, '-', { label: $('title').textContent, checked: !$('window').hidden, action: showWindow }],
+  window: () => [{ label: 'Minimize', key: '⌘M', action: minimizeWindow }, { label: 'Zoom', action: zoomWindow }, '-', { label: $('title').textContent, checked: !$('window').hidden, action: showWindow }],
   help: () => [{ label: 'macOS Help', disabled: true }],
 };
 
@@ -1333,7 +1333,7 @@ function setActive(v) {
   $('window').classList.toggle('inactive', !v);
 }
 function hideWindow() { closeQL(); closeInfo(); $('window').hidden = true; }
-function showWindow() { $('window').hidden = false; setActive(true); }
+function showWindow() { if (minTile) return restoreWindow(); $('window').hidden = false; setActive(true); }
 let savedRect = null;
 function zoomWindow() {
   const w = $('window');
@@ -1383,31 +1383,211 @@ for (const [panelId, headSel] of [['ql', '.ql-head'], ['info', '.info-head']]) {
 $('open-folder').onclick = $('open-folder-2').onclick = pickFolder;
 $('back').onclick = () => goBack()?.catch?.(fail);
 $('forward').onclick = () => goForward()?.catch?.(fail);
-$('tl-close').onclick = $('tl-min').onclick = hideWindow;
+$('tl-close').onclick = hideWindow;
+$('tl-min').onclick = minimizeWindow;
 $('tl-zoom').onclick = zoomWindow;
-$('dock-finder').onclick = showWindow;
-// Dock name tooltips: one shape for capsule and pointer, so the glass has no seam where they meet.
-document.querySelectorAll('.dock-app').forEach((app) => {
+$('dock-finder').onclick = () => showWindow();
+// ---------- Dock ----------
+const dock = document.querySelector('.dock');
+const dockApps = () => [...dock.querySelectorAll('.dock-app[data-url]')];
+// Apps keep the order they were dragged into, and stay gone once removed, as in the real Dock.
+{
+  const order = pref('dockOrder', []), removed = pref('dockRemoved', []), sep = dock.querySelector('.dock-sep');
+  const rank = (a) => { const i = order.indexOf(a.dataset.name); return i < 0 ? order.length : i; };
+  dockApps().sort((a, b) => rank(a) - rank(b)).forEach((a) => (removed.includes(a.dataset.name) ? a.remove() : sep.before(a)));
+}
+// Clips a glass layer to a path and gives it a 1pt rim, brighter on its outer half.
+function glassShape(el, d, w, h) {
+  const rim = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" fill="none" stroke="#000"><path d="${d}" stroke-width="2" stroke-opacity=".6"/><path d="${d}"/></svg>`;
+  el.style.setProperty('--shape', `path('${d}')`);
+  el.style.setProperty('--rim', `url("data:image/svg+xml,${encodeURIComponent(rim)}")`);
+}
+// Name tooltips: one shape for capsule and pointer, so the glass has no seam where they meet.
+function addDockTip(app) {
   const tip = app.appendChild(make('span', 'dock-tip', app.dataset.name));
   const w = tip.offsetWidth, c = w / 2;
-  const d = `M13 0H${w - 13}A13 13 0 0 1 ${w - 13} 26H${c + 13}C${c + 9.5} 26 ${c + 8.5} 26.4 ${c + 7.5} 27L${c + 1.25} 32Q${c} 33.2 ${c - 1.25} 32L${c - 7.5} 27C${c - 8.5} 26.4 ${c - 9.5} 26 ${c - 13} 26H13A13 13 0 0 1 13 0Z`;
-  const rim = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="33" fill="none" stroke="#000"><path d="${d}" stroke-width="2" stroke-opacity=".6"/><path d="${d}"/></svg>`;
-  tip.style.setProperty('--shape', `path('${d}')`);
-  tip.style.setProperty('--rim', `url("data:image/svg+xml,${encodeURIComponent(rim)}")`);
-});
-// Opening a Dock app launches it: one bounce, and its running dot appears 0.18s after the click.
-// An app that is already running just opens again, without bouncing. The apps aren't links, so
-// Chrome shows no URL bubble on hover; a same-tab app leaves the page once its bounce lands.
-document.querySelectorAll('.dock-app[data-url]').forEach((app) => app.addEventListener('click', () => {
+  glassShape(tip, `M13 0H${w - 13}A13 13 0 0 1 ${w - 13} 26H${c + 13}C${c + 9.5} 26 ${c + 8.5} 26.4 ${c + 7.5} 27L${c + 1.25} 32Q${c} 33.2 ${c - 1.25} 32L${c - 7.5} 27C${c - 8.5} 26.4 ${c - 9.5} 26 ${c - 13} 26H13A13 13 0 0 1 13 0Z`, w, 33);
+}
+dock.querySelectorAll('.dock-app').forEach(addDockTip);
+
+// Apps opened this session, and apps set to open at login, keep their running dot until they're quit.
+const dockRunning = new Set(JSON.parse(sessionStorage.getItem('dockRunning') || JSON.stringify(pref('dockLogin', []))));
+function setRunning(app, on) {
+  app.classList.toggle('running', on);
+  dockRunning[on ? 'add' : 'delete'](app.dataset.name);
+  sessionStorage.setItem('dockRunning', JSON.stringify([...dockRunning]));
+}
+dockApps().forEach((a) => a.classList.toggle('running', dockRunning.has(a.dataset.name)));
+// Opening a Dock app launches it: one bounce, starting 35ms after the click, and its running dot appears
+// 0.18s after the click. A running app just opens again, without bouncing. The apps aren't links, so Chrome
+// shows no URL bubble on hover; a same-tab app leaves the page once its bounce lands.
+let dockDragEnd = 0;
+dockApps().forEach((app) => app.addEventListener('click', () => {
+  if (Date.now() - dockDragEnd < 100) return;
   const launch = !app.classList.contains('running');
   if (launch) {
     app.classList.add('launching');
     app.addEventListener('animationend', () => app.classList.remove('launching'), { once: true });
-    setTimeout(() => app.classList.add('running'), 180);
+    setTimeout(() => setRunning(app, true), 180);
   }
   if (!('sameTab' in app.dataset)) window.open(app.dataset.url, '_blank', 'noopener');
-  else setTimeout(() => { location.href = app.dataset.url; }, launch ? 710 : 0);
+  else setTimeout(() => { location.href = app.dataset.url; }, launch ? 745 : 0);
 }));
+
+// Dragging an app along the Dock moves it; the others slide out of its way.
+dock.addEventListener('mousedown', (ev) => {
+  const app = ev.target.closest('.dock-app[data-url]');
+  if (!app || ev.button) return;
+  const x0 = ev.clientX, y0 = ev.clientY, r0 = app.getBoundingClientRect(), gx = x0 - r0.left, gy = y0 - r0.top;
+  let dragging = false;
+  const move = (e) => {
+    if (!dragging && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
+    dragging = true;
+    app.classList.add('dragging');
+    const others = dockApps().filter((a) => a !== app);
+    const next = others.find((a) => { const r = a.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; }) || dock.querySelector('.dock-sep');
+    if (app.nextElementSibling !== next) {
+      const was = new Map(others.map((a) => [a, a.getBoundingClientRect().left]));
+      next.before(app);
+      for (const [a, x] of was) {
+        const dx = x - a.getBoundingClientRect().left;
+        if (dx) a.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: 250, easing: 'ease-out' });
+      }
+    }
+    const d = dock.getBoundingClientRect();
+    app.style.transform = `translate(${e.clientX - gx - d.left - app.offsetLeft}px, ${e.clientY - gy - d.top - app.offsetTop}px)`;
+  };
+  const up = () => {
+    removeEventListener('mousemove', move);
+    removeEventListener('mouseup', up);
+    if (!dragging) return;
+    dockDragEnd = Date.now();
+    app.classList.remove('dragging');
+    const from = app.style.transform;
+    app.style.transform = '';
+    app.animate([{ transform: from }, { transform: 'none' }], { duration: 250, easing: 'ease-out' });
+    localStorage.setItem('dockOrder', JSON.stringify(dockApps().map((a) => a.dataset.name)));
+  };
+  addEventListener('mousemove', move);
+  addEventListener('mouseup', up);
+});
+
+function removeFromDock(app) {
+  localStorage.setItem('dockRemoved', JSON.stringify([...pref('dockRemoved', []), app.dataset.name]));
+  app.animate([{ opacity: 1, width: '56px' }, { opacity: 0, width: '0px', padding: '10px 0' }], { duration: 250, easing: 'ease-in' }).finished.then(() => app.remove());
+}
+
+// Right-click (or Control-click) menus: the real Dock's items, in a glass bubble whose pointer ends 15pt above
+// the Dock, 27.5pt in from the menu's left edge. The pressed icon stays dark while its menu is open.
+const find = () => { showWindow(); openSearch(); };
+function dockMenu(app) {
+  if (app.id === 'dock-finder') return [
+    { label: 'New Finder Window', action: showWindow }, { label: 'New Smart Folder', action: find }, { label: 'Find…', action: find }, '-',
+    { label: 'Go to Folder…', action: pickFolder }, { label: 'Connect to Server…', action: () => macAlert({ title: 'Connecting to servers isn’t available in the browser.', message: 'Use Go to Folder to open a folder on your computer.' }) }, '-',
+    { label: 'Show All Windows', action: showWindow }, { label: 'Hide', disabled: $('window').hidden, action: hideWindow }];
+  if (app.dataset.name === 'Trash') return [{ label: 'Open', action: showWindow }, '-', { label: 'Empty Trash', disabled: true }];
+  if (!app.dataset.url) return null;
+  const login = pref('dockLogin', []), atLogin = login.includes(app.dataset.name);
+  const toggleLogin = () => localStorage.setItem('dockLogin', JSON.stringify(atLogin ? login.filter((n) => n !== app.dataset.name) : [...login, app.dataset.name]));
+  const options = { label: 'Options', sub: [{ label: 'Remove from Dock', action: () => removeFromDock(app) }, { label: 'Open at Login', checked: atLogin, action: toggleLogin }, { label: 'Show in Finder', action: showWindow }] };
+  return app.classList.contains('running')
+    ? [options, '-', { label: 'Show Recents', action: () => {} }, { label: 'Hide', disabled: true }, { label: 'Quit', action: () => setRunning(app, false) }]
+    : [options, '-', { label: 'Show Recents', action: () => {} }, { label: 'Open', action: () => app.click() }];
+}
+// Rounded 12pt body; with a pointer at x = c, a 10pt neck below it.
+function shapeDockMenu(m, c) {
+  const w = m.offsetWidth, h = m.offsetHeight, r = 12;
+  const neck = c == null ? '' : `H${c + 14}C${c + 11} ${h} ${c + 10} ${h + 1} ${c + 9} ${h + 2.5}L${c + 2} ${h + 9}Q${c} ${h + 10.6} ${c - 2} ${h + 9}L${c - 9} ${h + 2.5}C${c - 10} ${h + 1} ${c - 11} ${h} ${c - 14} ${h}`;
+  m.firstChild.style.height = `${h + 11}px`;
+  glassShape(m.firstChild, `M${r} 0H${w - r}A${r} ${r} 0 0 1 ${w} ${r}V${h - r}A${r} ${r} 0 0 1 ${w - r} ${h}${neck}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`, w, h + 11);
+}
+function dockMenuEl(items) {
+  const m = make('div', 'menu dock-menu');
+  m.append(make('div', 'dock-glass'));
+  let sub = null;
+  for (const it of items) {
+    if (it === '-') { m.append(make('div', 'menu-sep')); continue; }
+    const row = m.appendChild(make('div', `menu-item${it.disabled ? ' disabled' : ''}`));
+    row.append(make('span', 'menu-label', it.label));
+    if (it.checked) row.prepend(make('span', 'dock-check', '✓'));
+    row.onmouseenter = () => {
+      if (sub && sub.owner !== row) { sub.owner.classList.remove('open'); sub.remove(); sub = null; }
+      if (!it.sub || sub) return;
+      sub = m.appendChild(dockMenuEl(it.sub));
+      sub.owner = row;
+      sub.classList.add('sub');
+      sub.style.left = `${m.offsetWidth - 5}px`;
+      shapeDockMenu(sub);
+      row.classList.add('open');
+    };
+    if (it.sub) { m.classList.add('has-sub'); row.append(make('span', 'dock-chev')); row.lastChild.innerHTML = I.forward; }
+    else if (!it.disabled) row.onclick = () => { closeMenu(); Promise.resolve().then(it.action).catch(fail); };
+  }
+  return m;
+}
+dock.addEventListener('contextmenu', (ev) => {
+  const app = ev.target.closest('.dock-app'), items = app && dockMenu(app);
+  if (!items) return;
+  closeMenu();
+  const m = document.body.appendChild(dockMenuEl(items));
+  const a = app.getBoundingClientRect(), w = m.offsetWidth, cx = a.left + a.width / 2;
+  const left = Math.max(4, Math.min(cx - 27.5, innerWidth - w - 4));
+  Object.assign(m.style, { left: `${left}px`, top: `${dock.getBoundingClientRect().top - 15.25 - 9.8 - m.offsetHeight}px` });
+  shapeDockMenu(m, cx - left);
+  app.classList.add('menu-open');
+  // closeMenu() removes the menu wherever it was opened from; that's when the icon is released.
+  m.remove = () => { app.classList.remove('menu-open'); Element.prototype.remove.call(m); };
+  menuEl = m;
+});
+
+// Minimise: the window pours into a thumbnail of itself, badged with Finder, between the separator and
+// Trash, in about half a second; clicking the thumbnail (or Finder) pours it back out.
+let minTile = null;
+function genie(wr, t) {
+  const W = wr.width, H = wr.height, l = t.left - wr.left, r = t.right - wr.left;
+  const poly = (bl, br) => `polygon(0px 0px, ${W}px 0px, ${br}px ${H}px, ${bl}px ${H}px)`;
+  return [
+    { offset: 0, clipPath: poly(0, W), transform: 'none', easing: 'ease-in-out' },
+    { offset: 0.33, clipPath: poly(l, r), transform: 'none', easing: 'cubic-bezier(.4, 0, .7, 1)' },
+    { offset: 1, clipPath: poly(0, W), transform: `translate(${t.left - wr.left}px, ${t.top - wr.top}px) scale(${t.width / W}, ${t.height / H})` },
+  ];
+}
+function minimizeWindow() {
+  const win = $('window');
+  if (win.hidden || minTile) return;
+  closeQL();
+  closeInfo();
+  const wr = win.getBoundingClientRect(), s = Math.min(52 / wr.width, 52 / wr.height);
+  const snap = win.cloneNode(true);
+  snap.removeAttribute('id');
+  snap.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+  snap.inert = true;
+  Object.assign(snap.style, { left: '0', top: '0', transform: `scale(${s})`, transformOrigin: '0 0' });
+  const thumb = make('div', 'dock-thumb');
+  Object.assign(thumb.style, { width: `${wr.width * s}px`, height: `${wr.height * s}px` });
+  thumb.append(snap);
+  const tile = minTile = make('div', 'dock-app dock-min');
+  tile.dataset.name = $('title').textContent;
+  tile.append(thumb, Object.assign(make('img', 'dock-badge'), { src: 'dock/finder.png', alt: '' }));
+  tile.onclick = restoreWindow;
+  dock.lastElementChild.before(tile);
+  addDockTip(tile);
+  const t = thumb.getBoundingClientRect();
+  tile.animate([{ width: '0px', padding: '10px 0' }, { width: '56px' }], { duration: 300, easing: 'ease-out' });
+  win.style.transformOrigin = '0 0';
+  const anim = win.animate(genie(wr, t), { duration: 600, fill: 'forwards' });
+  anim.finished.then(() => { win.hidden = true; anim.cancel(); });
+}
+function restoreWindow() {
+  const win = $('window'), tile = minTile;
+  minTile = null;
+  const t = tile.querySelector('.dock-thumb').getBoundingClientRect();
+  win.hidden = false;
+  setActive(true);
+  const back = genie(win.getBoundingClientRect(), t).reverse().map(({ easing, ...k }) => ({ ...k, offset: 1 - k.offset }));
+  win.animate(back, { duration: 600, easing: 'ease-out' });
+  tile.animate([{ width: '56px' }, { width: '0px', padding: '10px 0' }], { duration: 300, delay: 230, easing: 'ease-in' }).finished.then(() => tile.remove());
+}
 document.querySelectorAll('.viewseg [data-view]').forEach((b) => { b.onclick = () => setView(b.dataset.view).catch(fail); });
 // Icon size slider in the status bar, like Finder's: scales icon view and is remembered.
 function setIconSize(px) {
