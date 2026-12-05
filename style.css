@@ -7,6 +7,7 @@
   --win-bg: #ffffff; --win-edge: rgba(0, 0, 0, .3); --win-rim: rgba(255, 255, 255, .5); --tl-off: #d7d7d9;
   --side-bg: rgba(240, 239, 244, .78); --side-rim: rgba(0, 0, 0, .07); --side-head: rgba(0, 0, 0, .4);
   --side-fg: rgba(0, 0, 0, .85); --side-ico: rgba(0, 0, 0, .55); --side-sel: rgba(0, 0, 0, .08);
+  --marquee-bg: rgba(0, 0, 0, .1); --marquee-rim: rgba(0, 0, 0, .25);
   --pill-bg: rgba(255, 255, 255, .85); --pill-rim: rgba(0, 0, 0, .1); --tb-fg: rgba(0, 0, 0, .72);
   --tb-hover: rgba(0, 0, 0, .06); --tb-on: rgba(0, 0, 0, .09);
   /* Finder and Trash icons (light appearance) */
@@ -128,6 +129,7 @@ svg { display: block; }
 
 /* ---------- Content ---------- */
 .content { flex: 1; overflow: auto; position: relative; outline: none; }
+.marquee { position: absolute; z-index: 3; pointer-events: none; background: var(--marquee-bg); border: 1px solid var(--marquee-rim); }
 .empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: rgba(0, 0, 0, .55); text-align: center; padding: 20px; }
 .empty-icon svg { width: 84px; height: 84px; }
 .empty p { margin: 6px 0 12px; }
@@ -390,6 +392,7 @@ svg { display: block; }
     --win-bg: #1e2021; --win-edge: rgba(0, 0, 0, .85); --win-rim: rgba(255, 255, 255, .16); --tl-off: #48484b;
     --side-bg: rgba(22, 24, 30, .88); --side-rim: rgba(255, 255, 255, .17); --side-head: rgba(255, 255, 255, .56);
     --side-fg: rgba(255, 255, 255, .96); --side-ico: rgba(255, 255, 255, .96); --side-sel: rgba(255, 255, 255, .1);
+    --marquee-bg: rgba(255, 255, 255, .1); --marquee-rim: rgba(255, 255, 255, .3);
     --pill-bg: #212425; --pill-rim: rgba(255, 255, 255, .12); --tb-fg: rgba(255, 255, 255, .85);
     --tb-hover: rgba(255, 255, 255, .08); --tb-on: rgba(255, 255, 255, .16);
     --fi-bg1: #2b2b2e; --fi-bg2: #0c0c0d; --fi-feat-l: #1ea4ff; --fi-feat-r: #0b0b0c; --fi-rim: rgba(255, 255, 255, .14);

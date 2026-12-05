@@ -1439,11 +1439,16 @@ let pendingSingle = null;
 content.addEventListener('mousedown', (ev) => {
   pendingSingle = null;
   if (ev.target.closest('.disc, input, .lhead, .empty, .g-stage, .g-pane, .colpreview')) return;
-  const n = ev.target.closest('[data-key]');
+  let n = ev.target.closest('[data-key]');
+  // In icon view only the icon and its name are hits; the space around them starts a selection rectangle.
+  if (n && view === 'icons' && !ev.target.closest('.cicon, .cname')) n = null;
+  // In list view a drag from a row's blank area draws a rectangle too, but a plain click still selects the row.
+  if (n && view === 'list' && ev.button === 0 && !ev.shiftKey && !ev.metaKey && !ev.ctrlKey && !ev.target.closest('.icon, .label') && !selection.has(n.dataset.key)) return startMarquee(ev, n.dataset.key);
   if (!n) {
     if (ev.button !== 0) return;
     const col = view === 'columns' ? ev.target.closest('.col[data-dir]') : null;
     if (col?.dataset.dir) return selectKey(col.dataset.dir);
+    if (place && (view === 'icons' || view === 'list')) return startMarquee(ev);
     if (selection.size) { selection = new Set(); anchor = null; syncSelection(); }
     return;
   }
@@ -1453,6 +1458,85 @@ content.addEventListener('mousedown', (ev) => {
   if (ev.button === 0 && selection.has(key) && selection.size > 1 && !ev.shiftKey && !ev.metaKey && !ev.ctrlKey) { pendingSingle = key; return; }
   clickSelect(key, ev);
 });
+// Drag-to-select, as in Finder: items under the rectangle are selected while it is drawn.
+// Shift adds to the selection and ⌘ toggles; the content scrolls when the pointer leaves it.
+function startMarquee(ev, clickKey = null) {
+  ev.preventDefault();
+  content.focus({ preventScroll: true });
+  const base = ev.shiftKey || ev.metaKey || ev.ctrlKey ? new Set(selection) : new Set();
+  const toggle = ev.metaKey || ev.ctrlKey;
+  const origin = () => content.getBoundingClientRect();
+  const toContent = (x, y) => { const o = origin(); return [x - o.left + content.scrollLeft, y - o.top + content.scrollTop]; };
+  const [sx, sy] = toContent(ev.clientX, ev.clientY);
+  const o0 = origin();
+  // Item boxes in content coordinates, measured once; icon cells are refined to their icon and name below.
+  const items = [...content.querySelectorAll(view === 'list' ? '#rows .row' : '#iconview .cell')].map((node) => {
+    const r = node.getBoundingClientRect();
+    return { node, key: node.dataset.key, l: r.left - o0.left + content.scrollLeft, t: r.top - o0.top + content.scrollTop, r: r.right - o0.left + content.scrollLeft, b: r.bottom - o0.top + content.scrollTop };
+  });
+  const box = make('div', 'marquee');
+  let cx = ev.clientX, cy = ev.clientY, shown = false, frame = 0, done = false;
+  if (!base.size && selection.size && !clickKey) { selection = new Set(); anchor = null; syncSelection(); }
+  const hit = (it, l, t, r, b) => {
+    if (it.r < l || it.l > r || it.b < t || it.t > b) return false;
+    if (view === 'list') return true;
+    const o = origin();
+    return [...it.node.querySelectorAll('.cicon, .cname')].some((p) => {
+      const q = p.getBoundingClientRect();
+      const pl = q.left - o.left + content.scrollLeft, pt = q.top - o.top + content.scrollTop;
+      return pl <= r && pl + q.width >= l && pt <= b && pt + q.height >= t;
+    });
+  };
+  const update = () => {
+    frame = 0;
+    if (done) return;
+    // Scroll while the pointer is above or below the content, faster the further out it is.
+    const o = origin();
+    const over = cy < o.top ? cy - o.top : cy > o.bottom ? cy - o.bottom : 0;
+    if (over) content.scrollTop += Math.max(-40, Math.min(40, over / 2));
+    const [x, y] = toContent(cx, cy);
+    const l = Math.max(0, Math.min(sx, x)), t = Math.max(0, Math.min(sy, y));
+    const r = Math.min(content.scrollWidth, Math.max(sx, x)), b = Math.min(content.scrollHeight, Math.max(sy, y));
+    if (!shown) {
+      if (Math.abs(x - sx) < 3 && Math.abs(y - sy) < 3) return;
+      shown = true;
+      if (clickKey && selection.size) { selection = new Set(); syncSelection(); }
+      content.append(box);
+    }
+    Object.assign(box.style, { left: `${l}px`, top: `${t}px`, width: `${r - l}px`, height: `${b - t}px` });
+    const next = new Set(base);
+    let last = null;
+    for (const it of items) {
+      if (!hit(it, l, t, r, b)) continue;
+      last = it.key;
+      if (toggle && base.has(it.key)) next.delete(it.key); else next.add(it.key);
+    }
+    for (const it of items) {
+      const on = next.has(it.key);
+      if (on !== selection.has(it.key)) it.node.classList.toggle('selected', on);
+    }
+    selection = next;
+    if (last) anchor = last;
+    renderStatus();
+    if (over) frame = requestAnimationFrame(update);
+  };
+  const move = (e) => { cx = e.clientX; cy = e.clientY; if (!frame) frame = requestAnimationFrame(update); };
+  const scroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+  const up = () => {
+    done = true;
+    cancelAnimationFrame(frame);
+    removeEventListener('mousemove', move);
+    removeEventListener('mouseup', up);
+    content.removeEventListener('scroll', scroll);
+    box.remove();
+    if (!shown && clickKey) return clickSelect(clickKey, ev);
+    if (!selection.has(anchor)) anchor = [...selection].at(-1) ?? null;
+    syncSelection();
+  };
+  addEventListener('mousemove', move);
+  addEventListener('mouseup', up);
+  content.addEventListener('scroll', scroll);
+}
 content.addEventListener('click', (ev) => {
   const n = ev.target.closest('[data-key]');
   if (pendingSingle && n?.dataset.key === pendingSingle) clickSelect(pendingSingle, {});
