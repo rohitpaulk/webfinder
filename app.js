@@ -37,7 +37,7 @@ const I = {
   pathchev: S('<path d="M4.5 2.5 8 6 4.5 9.5"/>', 12),
   close: S('<path d="M6 6l8 8M14 6l-8 8"/>'),
   wifi: S(`<path d="M2.5 7.6a10.6 10.6 0 0 1 15 0M5 10.3a7 7 0 0 1 10 0M7.4 13a3.4 3.4 0 0 1 5.2 0"/>${DOT(10, 15.6, 1.2)}`),
-  battery: '<svg viewBox="0 0 28 13"><rect x=".75" y=".75" width="23" height="11.5" rx="3.4" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1"/><rect x="2.5" y="2.5" width="17" height="8" rx="1.8" fill="currentColor"/><path d="M25.5 4.4v4.2a2.1 2.1 0 0 0 0-4.2z" fill="currentColor" fill-opacity=".55"/></svg>',
+  battery: '<svg viewBox="0 0 28 13"><rect x=".75" y=".75" width="23" height="11.5" rx="3.4" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1"/><rect x="2.5" y="2.5" width="2.2" height="8" rx="1.1" fill="#ff3b30"/><path d="M25.5 4.4v4.2a2.1 2.1 0 0 0 0-4.2z" fill="currentColor" fill-opacity=".55"/></svg>',
   cc: S('<rect x="2.5" y="3.5" width="15" height="5.5" rx="2.75"/><rect x="2.5" y="11" width="15" height="5.5" rx="2.75"/><circle cx="14.75" cy="6.25" r="1.5" fill="currentColor"/><circle cx="5.25" cy="13.75" r="1.5" fill="currentColor"/>'),
   bigfolder: FOLDER,
   finder: FINDER,
