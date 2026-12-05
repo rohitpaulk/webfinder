@@ -1426,7 +1426,7 @@ function setRunning(app, on) {
 }
 // Opening a Dock app launches it: one bounce, starting 35ms after the click, and its running dot appears
 // 0.18s after the click. A running app just opens again, without bouncing. The apps aren't links, so Chrome
-// shows no URL bubble on hover; a same-tab app leaves the page once its bounce lands.
+// shows no URL bubble on hover; every app opens in this tab once its bounce lands.
 let dockDragEnd = 0;
 dockApps().forEach((app) => app.addEventListener('click', () => { if (Date.now() - dockDragEnd >= 100) launchDockApp(app); }));
 function launchDockApp(app) {
@@ -1436,8 +1436,7 @@ function launchDockApp(app) {
     app.addEventListener('animationend', () => app.classList.remove('launching'), { once: true });
     setTimeout(() => setRunning(app, true), 180);
   }
-  if (!('sameTab' in app.dataset)) window.open(app.dataset.url, '_blank', 'noopener');
-  else setTimeout(() => { location.href = app.dataset.url; }, launch ? 745 : 0);
+  setTimeout(() => { location.href = app.dataset.url; }, launch ? 745 : 0);
 }
 
 // Dragging an app along the Dock moves it; the others slide out of its way.
