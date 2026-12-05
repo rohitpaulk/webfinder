@@ -1390,11 +1390,11 @@ $('dock-finder').onclick = () => showWindow();
 // ---------- Dock ----------
 const dock = document.querySelector('.dock');
 const dockApps = () => [...dock.querySelectorAll('.dock-app[data-url]')];
-// Apps keep the order they were dragged into, and stay gone once removed, as in the real Dock.
+// Apps keep the order they were dragged into, as in the real Dock. Removed apps come back on reload.
 {
-  const order = pref('dockOrder', []), removed = pref('dockRemoved', []), sep = dock.querySelector('.dock-sep');
+  const order = pref('dockOrder', []), sep = dock.querySelector('.dock-sep');
   const rank = (a) => { const i = order.indexOf(a.dataset.name); return i < 0 ? order.length : i; };
-  dockApps().sort((a, b) => rank(a) - rank(b)).forEach((a) => (removed.includes(a.dataset.name) ? a.remove() : sep.before(a)));
+  dockApps().sort((a, b) => rank(a) - rank(b)).forEach((a) => sep.before(a));
 }
 // Clips a glass layer to a path and gives it a 1pt rim, brighter on its outer half.
 function glassShape(el, d, w, h) {
@@ -1473,7 +1473,6 @@ dock.addEventListener('mousedown', (ev) => {
 });
 
 function removeFromDock(app) {
-  localStorage.setItem('dockRemoved', JSON.stringify([...pref('dockRemoved', []), app.dataset.name]));
   app.animate([{ opacity: 1, width: '56px' }, { opacity: 0, width: '0px', padding: '10px 0' }], { duration: 250, easing: 'ease-in' }).finished.then(() => app.remove());
 }
 
