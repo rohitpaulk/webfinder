@@ -3,6 +3,6 @@
 </p>
 
 <p align="center">
-  macOS Finder in a Chrome tab, opening your real files.<br>
+  macOS Finder in a Chrome tab, opening files on YOUR machine.<br>
   <a href="https://wf.rohitpaulk.com"><b>wf.rohitpaulk.com</b></a>
 </p>
