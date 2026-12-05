@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finder</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="menubar" class="menubar">
+  <div class="mb-left">
+    <span class="mb-item mb-apple" data-menu="apple" data-icon="apple"></span>
+    <span class="mb-item app" data-menu="finder">Finder</span>
+    <span class="mb-item" data-menu="file">File</span>
+    <span class="mb-item" data-menu="edit">Edit</span>
+    <span class="mb-item" data-menu="view">View</span>
+    <span class="mb-item" data-menu="go">Go</span>
+    <span class="mb-item" data-menu="window">Window</span>
+    <span class="mb-item" data-menu="help">Help</span>
+  </div>
+  <div class="mb-right">
+    <span class="mb-icon battery" data-icon="battery"></span>
+    <span class="mb-icon" data-icon="wifi"></span>
+    <span class="mb-icon" data-icon="search"></span>
+    <span class="mb-icon" data-icon="cc"></span>
+    <span id="clock" class="clock"></span>
+  </div>
+</div>
+
+<div id="unsupported" class="alert unsupported" hidden>
+  <div class="alert-icon" data-icon="finder"></div>
+  <div class="alert-title">This browser can’t open folders on your computer.</div>
+  <div class="alert-msg">Finder uses the File System Access API, which only Chromium browsers support: Chrome, Edge, Arc, Brave or Opera on desktop. Safari and Firefox don’t support it yet. Open this page in desktop Chrome to use it.</div>
+</div>
+
+<div id="window" class="window">
+  <div class="traffic">
+    <button id="tl-close" class="tl close" title="Close"><svg viewBox="0 0 12 12"><path d="M3.9 3.9l4.2 4.2M8.1 3.9 3.9 8.1" stroke="rgba(0,0,0,.55)" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+    <button id="tl-min" class="tl min" title="Minimize"><svg viewBox="0 0 12 12"><path d="M3 6h6" stroke="rgba(0,0,0,.55)" stroke-width="1.3" stroke-linecap="round"/></svg></button>
+    <button id="tl-zoom" class="tl zoom" title="Zoom"><svg viewBox="0 0 12 12"><path d="M3.6 8.4V4.1l4.3 4.3zM8.4 3.6v4.3L4.1 3.6z" fill="rgba(0,0,0,.55)"/></svg></button>
+  </div>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-top drag"></div>
+    <div class="side-scroll">
+      <div class="side-section">Favorites</div>
+      <div id="places"></div>
+      <div id="open-folder" class="side-item add"><span class="sico" data-icon="plus"></span><span class="slabel">Open Folder…</span></div>
+      <div class="side-section">Tags</div>
+      <div id="tags"></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header id="toolbar" class="toolbar drag">
+      <div class="nav">
+        <button id="back" class="tb" title="Back" data-icon="back" disabled></button>
+        <button id="forward" class="tb" title="Forward" data-icon="forward" disabled></button>
+      </div>
+      <div id="title" class="title">Finder</div>
+      <div class="spacer"></div>
+      <div class="viewseg">
+        <button class="tb" data-view="icons" title="Icons" data-icon="icons"></button>
+        <button class="tb" data-view="list" title="List" data-icon="list"></button>
+        <button class="tb" data-view="columns" title="Columns" data-icon="columns"></button>
+        <button class="tb" data-view="gallery" title="Gallery" data-icon="gallery"></button>
+      </div>
+      <button id="share" class="tb" title="Share" data-icon="share" disabled></button>
+      <button id="tag" class="tb" title="Edit Tags" data-icon="tag" disabled></button>
+      <button id="action" class="tb wide" title="Action"><span data-icon="more"></span><span class="chev" data-icon="chev"></span></button>
+      <div id="search" class="search">
+        <button id="search-btn" class="tb" title="Search" data-icon="search"></button>
+        <input id="filter" type="text" placeholder="Search" spellcheck="false" hidden>
+      </div>
+    </header>
+
+    <section id="content" class="content">
+      <div id="empty" class="empty">
+        <div class="empty-icon" data-icon="bigfolder"></div>
+        <p id="empty-text">Open a folder on your computer to browse it here.</p>
+        <button id="open-folder-2" class="pushbtn">Open Folder…</button>
+        <p class="hint">or drag a folder onto this window</p>
+      </div>
+      <div id="listview" class="listview" hidden>
+        <div class="lhead">
+          <div data-sort="name">Name<span class="sortchev" data-icon="chev"></span></div>
+          <div data-sort="modified">Date Modified<span class="sortchev" data-icon="chev"></span></div>
+          <div data-sort="size" class="num">Size<span class="sortchev" data-icon="chev"></span></div>
+          <div data-sort="kind">Kind<span class="sortchev" data-icon="chev"></span></div>
+        </div>
+        <div id="rows" class="rows"></div>
+      </div>
+      <div id="iconview" class="iconview" hidden></div>
+      <div id="columnview" class="columnview" hidden></div>
+      <div id="galleryview" class="galleryview" hidden></div>
+    </section>
+
+    <div id="pathbar" class="pathbar"></div>
+    <footer id="status" class="statusbar"></footer>
+  </main>
+  <div id="resize" class="resize"></div>
+</div>
+
+<div id="ql" class="ql" hidden>
+  <div class="ql-head drag">
+    <button id="ql-close" class="tb" title="Close" data-icon="close"></button>
+    <div id="ql-name" class="ql-name"></div>
+    <button id="ql-open" class="ql-open">Open in New Tab</button>
+  </div>
+  <div id="ql-body" class="ql-body"></div>
+</div>
+
+<div id="info" class="info" hidden>
+  <div class="info-head">
+    <div class="mini-traffic"><button id="info-close" class="tl close" title="Close"><svg viewBox="0 0 12 12"><path d="M3.9 3.9l4.2 4.2M8.1 3.9 3.9 8.1" stroke="rgba(0,0,0,.55)" stroke-width="1.2" stroke-linecap="round"/></svg></button><span class="tl off"></span><span class="tl off"></span></div>
+    <div id="info-title" class="info-title"></div>
+  </div>
+  <div id="info-body" class="info-body"></div>
+</div>
+
+<div class="dock">
+  <div id="dock-finder" class="dock-app running" data-name="Finder" data-icon="finder"></div>
+  <div class="dock-sep"></div>
+  <div class="dock-app" data-name="Trash" data-icon="trash"></div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
