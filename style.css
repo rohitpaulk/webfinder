@@ -12,8 +12,10 @@
   --tb-hover: rgba(0, 0, 0, .06); --tb-on: rgba(0, 0, 0, .09);
   /* Finder icon (light appearance) */
   --fi-bg1: #ffffff; --fi-bg2: #e4e7ec; --fi-feat-l: #1d1d1f; --fi-feat-r: #1d1d1f; --fi-rim: rgba(0, 0, 0, .1);
-  --dock-bg: rgba(255, 255, 255, .28); --dock-edge: rgba(255, 255, 255, .45); --dock-sep: rgba(0, 0, 0, .35); --dock-dot: rgba(0, 0, 0, .75);
-  --tip-bg: rgba(255, 255, 255, .55); --tip-fg: rgba(0, 0, 0, .85);
+  /* Dock and its tooltips, solved from the real Dock over black and white wallpaper */
+  --dock-bg: rgba(168, 168, 168, .345); --dock-rim: rgba(255, 255, 255, .2); --dock-shadow: rgba(0, 0, 0, .06);
+  --dock-sep: none; --dock-sep-fx: brightness(.687) contrast(1.455); --dock-dot: none; --dock-dot-fx: brightness(.465) contrast(1.268);
+  --tip-bg: rgba(250, 250, 250, .69); --tip-rim: rgba(255, 255, 255, .61); --tip-fg: rgba(0, 0, 0, .85);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -289,7 +291,7 @@ svg { display: block; }
 .dock::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
   background: var(--dock-bg); backdrop-filter: blur(30px) saturate(1.5);
-  box-shadow: inset 0 0 0 1px var(--dock-edge), 0 0 0 .5px rgba(0, 0, 0, .25), 0 10px 30px rgba(0, 0, 0, .25);
+  box-shadow: inset 0 0 0 1px var(--dock-rim), inset 0 0 0 .5px var(--dock-rim), 0 2px 30px var(--dock-shadow);
 }
 .dock-app { position: relative; display: block; width: 56px; height: 72px; padding: 10px 2px; cursor: default; }
 .dock-app img { display: block; width: 52px; height: 52px; -webkit-user-drag: none; }
@@ -301,19 +303,23 @@ svg { display: block; }
   50% { transform: translateY(-16px); animation-timing-function: cubic-bezier(.33, 0, .67, .33); }
   100% { transform: none; }
 }
-.dock-app.running::after { content: ""; position: absolute; left: 50%; bottom: 4.25px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--dock-dot); }
+.dock-app.running::after { content: ""; position: absolute; left: 50%; bottom: 4.25px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--dock-dot); backdrop-filter: var(--dock-dot-fx); }
 /* App name above the icon: a 26pt glass capsule with a 7pt pointer ending 7.5pt above the Dock (shape set in app.js).
    It appears at once and switches between icons at once, and only fades when the pointer leaves the Dock. */
 .dock-tip {
   position: absolute; left: 50%; bottom: 79px; transform: translateX(-50%); pointer-events: none;
   min-width: 42px; height: 33px; padding: 0 13px 7px; white-space: nowrap; text-align: center;
   font-size: 14px; line-height: 26px; color: var(--tip-fg);
-  background: var(--tip-bg); backdrop-filter: blur(20px) saturate(2.2);
+  background: var(--tip-bg); backdrop-filter: blur(20px) saturate(3); clip-path: var(--shape);
   opacity: 0; transition: opacity .27s ease-in-out;
 }
+/* 1pt rim, brighter on its outer half */
+.dock-tip::before { content: ""; position: absolute; inset: 0; background: var(--tip-rim); mask: var(--rim) 0 0 / 100% 100%; }
 .dock-app:hover .dock-tip { opacity: 1; transition: none; }
 .dock:hover .dock-app:not(:hover) .dock-tip { transition: none; }
-.dock-sep { width: 1px; height: 54px; margin: 0 13px; background: var(--dock-sep); }
+/* In light mode the separator and dot subtract the glass's grey veil (58/255) from what's behind them, and the dot
+   then darkens it to 59%, which the backdrop filters do exactly; in dark mode both are plain light marks. */
+.dock-sep { width: 1px; height: 54px; margin: 0 13px; background: var(--dock-sep); backdrop-filter: var(--dock-sep-fx); }
 
 /* ---------- Tags, cut items, drop targets ---------- */
 .tagdots { display: inline-flex; margin-left: 6px; flex: none; }
@@ -418,8 +424,9 @@ svg { display: block; }
     --pill-bg: #212425; --pill-rim: rgba(255, 255, 255, .12); --tb-fg: rgba(255, 255, 255, .85);
     --tb-hover: rgba(255, 255, 255, .08); --tb-on: rgba(255, 255, 255, .16);
     --fi-bg1: #2b2b2e; --fi-bg2: #0c0c0d; --fi-feat-l: #1ea4ff; --fi-feat-r: #0b0b0c; --fi-rim: rgba(255, 255, 255, .14);
-    --dock-bg: rgba(48, 50, 54, .45); --dock-edge: rgba(255, 255, 255, .2); --dock-sep: rgba(255, 255, 255, .25); --dock-dot: rgba(255, 255, 255, .7);
-    --tip-bg: rgba(40, 42, 46, .88); --tip-fg: rgba(255, 255, 255, .92);
+    --dock-bg: rgba(60, 60, 60, .28); --dock-rim: rgba(255, 255, 255, .1); --dock-shadow: rgba(0, 0, 0, .03);
+    --dock-sep: rgba(255, 255, 255, .27); --dock-sep-fx: none; --dock-dot: rgba(255, 255, 255, .55); --dock-dot-fx: none;
+    --tip-bg: rgba(39, 39, 39, .77); --tip-rim: rgba(255, 255, 255, .15); --tip-fg: rgba(255, 255, 255, .9);
   }
   body { color: rgba(255, 255, 255, .88); background-image: linear-gradient(rgba(0, 0, 10, .42), rgba(0, 0, 10, .42)), url(wallpaper.jpg); }
 

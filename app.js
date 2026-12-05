@@ -1390,7 +1390,10 @@ $('dock-finder').onclick = showWindow;
 document.querySelectorAll('.dock-app').forEach((app) => {
   const tip = app.appendChild(make('span', 'dock-tip', app.dataset.name));
   const w = tip.offsetWidth, c = w / 2;
-  tip.style.clipPath = `path('M13 0H${w - 13}A13 13 0 0 1 ${w - 13} 26H${c + 13}C${c + 9.5} 26 ${c + 8.5} 26.4 ${c + 7.5} 27L${c + 1.25} 32Q${c} 33.2 ${c - 1.25} 32L${c - 7.5} 27C${c - 8.5} 26.4 ${c - 9.5} 26 ${c - 13} 26H13A13 13 0 0 1 13 0Z')`;
+  const d = `M13 0H${w - 13}A13 13 0 0 1 ${w - 13} 26H${c + 13}C${c + 9.5} 26 ${c + 8.5} 26.4 ${c + 7.5} 27L${c + 1.25} 32Q${c} 33.2 ${c - 1.25} 32L${c - 7.5} 27C${c - 8.5} 26.4 ${c - 9.5} 26 ${c - 13} 26H13A13 13 0 0 1 13 0Z`;
+  const rim = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="33" fill="none" stroke="#000"><path d="${d}" stroke-width="2" stroke-opacity=".6"/><path d="${d}"/></svg>`;
+  tip.style.setProperty('--shape', `path('${d}')`);
+  tip.style.setProperty('--rim', `url("data:image/svg+xml,${encodeURIComponent(rim)}")`);
 });
 // Opening a Dock app launches it: one bounce, and its running dot appears 0.18s after the click.
 // An app that is already running just opens again, without bouncing. The apps aren't links, so
