@@ -6,6 +6,11 @@ const make = (tag, cls, text) => {
   if (text != null) n.textContent = text;
   return n;
 };
+// Plausible custom events. Each is a goal in Plausible; props say which app, menu item or control.
+// A function declaration, so the phone notice's Dock can count launches before the rest of the app loads.
+function track(name, props) {
+  window.plausible?.(name, { props });
+}
 
 // ---------- Icons ----------
 const S = (body, size = 20) => `<svg viewBox="0 0 ${size} ${size}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -272,7 +277,7 @@ async function loadPlaces() {
   }
 }
 
-async function addPlace(handle) {
+async function addPlace(handle, method) {
   // Re-picking a folder already in the sidebar replaces its stored handle with the
   // fresh one, which carries the permission just granted.
   let p;
@@ -280,6 +285,7 @@ async function addPlace(handle) {
   if (!p) places.push(p = { id: crypto.randomUUID() });
   Object.assign(p, { handle, granted: true });
   await idb('readwrite', (s) => s.put({ id: p.id, handle }));
+  track('Open folder', { method });
   await openPlace(p);
 }
 
@@ -301,7 +307,7 @@ async function openPlace(p) {
 
 async function pickFolder() {
   try {
-    await addPlace(await window.showDirectoryPicker({ id: 'web-finder', mode: 'read' }));
+    await addPlace(await window.showDirectoryPicker({ id: 'web-finder', mode: 'read' }), 'Picker');
   } catch (err) {
     fail(err);
   }
@@ -541,7 +547,7 @@ function renderPlaces() {
     n.oncontextmenu = (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
-      showMenu([{ label: 'Open', action: () => openPlace(p) }, '-', { label: 'Remove from Sidebar', action: () => removePlace(p) }], ev.clientX, ev.clientY);
+      showMenu([{ label: 'Open', action: () => openPlace(p) }, '-', { label: 'Remove from Sidebar', action: () => removePlace(p) }], ev.clientX, ev.clientY, finderMenuPick('Sidebar menu'));
     };
     makeDropTarget(n, () => ({ dir: p.handle, dirPath: [p.handle], node: n }));
     return n;
@@ -1175,7 +1181,8 @@ function closeMenu() {
   menuBarOpen?.classList.remove('open');
   menuBarOpen = null;
 }
-function showMenu(items, x, y) {
+// onPick, when given, is told the name of the item chosen, without file names or counts.
+function showMenu(items, x, y, onPick) {
   closeMenu();
   const m = make('div', 'menu');
   for (const it of items) {
@@ -1186,7 +1193,7 @@ function showMenu(items, x, y) {
         const d = make('span', `mtag${it.tags.includes(t.id) ? ' on' : ''}`);
         d.style.background = t.color;
         d.title = t.name;
-        d.onclick = () => { closeMenu(); it.onTag(t.id); };
+        d.onclick = () => { closeMenu(); onPick?.(`Tag ${t.name}`); it.onTag(t.id); };
         row.append(d);
       }
       m.append(row);
@@ -1196,7 +1203,7 @@ function showMenu(items, x, y) {
     const label = make('span', 'menu-label', it.label);
     if (it.dot) { const d = make('span', 'menu-dot'); d.style.background = it.dot; label.prepend(d); }
     row.append(make('span', 'menu-check', it.checked ? '✓' : ''), label, make('span', 'menu-key', it.key || ''));
-    if (!it.disabled) row.onclick = () => { closeMenu(); Promise.resolve().then(it.action).catch(fail); };
+    if (!it.disabled) row.onclick = () => { closeMenu(); onPick?.(it.name || it.label.replace(/ (“.*”|\d+ Items?|Items?)$/, '')); Promise.resolve().then(it.action).catch(fail); };
     m.append(row);
   }
   document.body.append(m);
@@ -1207,7 +1214,8 @@ function showMenu(items, x, y) {
 }
 function openBarMenu(t) {
   const r = t.getBoundingClientRect();
-  showMenu(MENUS[t.dataset.menu](), r.left, r.bottom + 1);
+  const menu = t.textContent || 'Apple';
+  showMenu(MENUS[t.dataset.menu](), r.left, r.bottom + 1, (item) => track('Click in menubar', { menu, item }));
   t.classList.add('open');
   menuBarOpen = t;
 }
@@ -1317,16 +1325,18 @@ const MENUS = {
     { label: 'Forward', key: '⌘]', disabled: hIndex >= history.length - 1, action: goForward },
     { label: 'Enclosing Folder', key: '⌘↑', disabled: !!tagMode || path.length <= 1, action: goUp },
     '-',
-    ...places.map((p) => ({ label: p.handle.name, action: () => openPlace(p) })),
+    ...places.map((p) => ({ label: p.handle.name, name: 'Favorite folder', action: () => openPlace(p) })),
   ],
-  window: () => [{ label: 'Minimize', key: '⌘M', action: minimizeWindow }, { label: 'Zoom', action: zoomWindow }, '-', { label: $('title').textContent, checked: !$('window').hidden, action: showWindow }],
+  window: () => [{ label: 'Minimize', key: '⌘M', action: minimizeWindow }, { label: 'Zoom', action: zoomWindow }, '-', { label: $('title').textContent, name: 'Finder window', checked: !$('window').hidden, action: showWindow }],
   help: () => [{ label: 'macOS Help', disabled: true }],
 };
 
 document.querySelectorAll('[data-menu]').forEach((t) => {
   t.onmousedown = (ev) => {
     ev.preventDefault();
-    if (menuBarOpen === t) closeMenu(); else openBarMenu(t);
+    if (menuBarOpen === t) return closeMenu();
+    openBarMenu(t);
+    track('Click in menubar', { menu: t.textContent || 'Apple' });
   };
   t.onmouseenter = () => { if (menuBarOpen && menuBarOpen !== t) openBarMenu(t); };
 });
@@ -1384,13 +1394,24 @@ for (const [panelId, headSel] of [['ql', '.ql-head'], ['info', '.info-head']]) {
 }
 
 // ---------- Events ----------
+// One "Click in finder" per click on a window control or a menu item chosen in the window. Clicks on files
+// only select them, so they aren't counted; double-clicks count as "Open item".
+const finderMenuPick = (area) => (control) => track('Click in finder', { area, control });
+$('window').addEventListener('click', (ev) => {
+  const n = ev.target.closest('.traffic .tl, #toolbar .tb, .side-item, .lhead [data-sort], #open-folder-2');
+  if (!n) return;
+  const area = n.closest('.traffic') ? 'Window controls' : n.closest('#toolbar') ? 'Toolbar' : n.closest('#sidebar') ? 'Sidebar' : n.closest('.lhead') ? 'List header' : 'Empty window';
+  const control = n.dataset.soon || n.dataset.sort || (n.id.startsWith('open-folder') ? 'Open Folder…' : null)
+    || (n.classList.contains('tag') ? `Tag ${n.textContent}` : n.classList.contains('side-item') ? 'Favorite folder' : n.title);
+  track('Click in finder', { area, control });
+});
 $('open-folder').onclick = $('open-folder-2').onclick = pickFolder;
 $('back').onclick = () => goBack()?.catch?.(fail);
 $('forward').onclick = () => goForward()?.catch?.(fail);
 $('tl-close').onclick = hideWindow;
 $('tl-min').onclick = minimizeWindow;
 $('tl-zoom').onclick = zoomWindow;
-$('dock-finder').onclick = () => showWindow();
+$('dock-finder').onclick = () => { track('Click dock icon', { app: 'Finder' }); showWindow(); };
 // ---------- Dock ----------
 const dock = document.querySelector('.dock');
 const dockApps = () => [...dock.querySelectorAll('.dock-app[data-url]')];
@@ -1429,7 +1450,9 @@ function setRunning(app, on) {
 // shows no URL bubble on hover; every app opens in this tab once its bounce lands.
 let dockDragEnd = 0;
 dockApps().forEach((app) => app.addEventListener('click', () => { if (Date.now() - dockDragEnd >= 100) launchDockApp(app); }));
+dock.querySelector('.dock-app[data-name="Trash"]').addEventListener('click', () => track('Click dock icon', { app: 'Trash' }));
 function launchDockApp(app) {
+  track('Click dock icon', { app: app.dataset.name });
   const launch = !app.classList.contains('running');
   if (launch) {
     app.classList.add('launching');
@@ -1573,7 +1596,7 @@ function minimizeWindow() {
   const tile = minTile = make('div', 'dock-app dock-min');
   tile.dataset.name = $('title').textContent;
   tile.append(thumb, Object.assign(make('img', 'dock-badge'), { src: 'dock/finder.png', alt: '' }));
-  tile.onclick = restoreWindow;
+  tile.onclick = () => { track('Click dock icon', { app: 'Minimized window' }); restoreWindow(); };
   dock.lastElementChild.before(tile);
   addDockTip(tile);
   const t = thumb.getBoundingClientRect();
@@ -1604,16 +1627,16 @@ function setIconSize(px) {
 setIconSize(pref('iconSize', 69));
 $('iconsize').oninput = (e) => setIconSize(+e.target.value);
 $('share').onclick = () => shareSelected().catch(fail);
-$('tag').onclick = () => { const r = $('tag').getBoundingClientRect(); showMenu(tagButtonMenu(), r.left, r.bottom + 4); };
+$('tag').onclick = () => { const r = $('tag').getBoundingClientRect(); showMenu(tagButtonMenu(), r.left, r.bottom + 4, finderMenuPick('Tags menu')); };
 $('group').onclick = () => {
   const r = $('group').getBoundingClientRect();
   const by = (key, label) => ({ label, checked: sort.key === key, action: () => { sort = { key, asc: key === 'name' || key === 'kind' ? true : false }; render(); } });
-  showMenu([{ label: 'Sort By', disabled: true }, by('name', 'Name'), by('kind', 'Kind'), by('modified', 'Date Modified'), by('size', 'Size')], r.left, r.bottom + 6);
+  showMenu([{ label: 'Sort By', disabled: true }, by('name', 'Name'), by('kind', 'Kind'), by('modified', 'Date Modified'), by('size', 'Size')], r.left, r.bottom + 6, finderMenuPick('Sort menu'));
 };
 document.querySelectorAll('[data-soon]').forEach((n) => {
   n.onclick = () => macAlert({ title: `${n.dataset.soon} isn’t available in the browser.`, message: 'Web pages can only see the folders you open. Use Open Folder… to add one to the sidebar.' });
 });
-$('action').onclick = () => { const r = $('action').getBoundingClientRect(); showMenu(actionMenu(), r.left, r.bottom + 6); };
+$('action').onclick = () => { const r = $('action').getBoundingClientRect(); showMenu(actionMenu(), r.left, r.bottom + 6, finderMenuPick('Action menu')); };
 $('ql-close').onclick = closeQL;
 $('ql-open').onclick = () => qlUrl && window.open(qlUrl, '_blank');
 $('info-close').onclick = closeInfo;
@@ -1623,10 +1646,16 @@ const LOW_BATTERY = '<svg viewBox="0 0 64 64"><rect x="5" y="19" width="48" heig
 const battery = document.querySelector('.mb-icon.battery');
 battery.onclick = async () => {
   if (battery.classList.contains('open')) return;
+  track('Click in menubar', { menu: 'Battery' });
   battery.classList.add('open');
   await macAlert({ icon: LOW_BATTERY, title: 'if you dont get a charger NOW this webpage will DIE', message: 'Battery Level: 1%' });
   battery.classList.remove('open');
 };
+const STATUS_ITEMS = { wifi: 'Wi-Fi', search: 'Spotlight', cc: 'Control Center' };
+document.querySelectorAll('.mb-right [data-icon]').forEach((n) => {
+  if (STATUS_ITEMS[n.dataset.icon]) n.addEventListener('click', () => track('Click in menubar', { menu: STATUS_ITEMS[n.dataset.icon] }));
+});
+$('clock').addEventListener('click', () => track('Click in menubar', { menu: 'Clock' }));
 
 function openSearch() {
   $('search').classList.add('open');
@@ -1759,7 +1788,10 @@ content.addEventListener('click', (ev) => {
 });
 content.addEventListener('dblclick', (ev) => {
   const n = ev.target.closest('[data-key]');
-  if (n && !ev.target.closest('.disc, input')) openEntry(entryByKey(n.dataset.key)).catch(fail);
+  if (!n || ev.target.closest('.disc, input')) return;
+  const e = entryByKey(n.dataset.key);
+  if (e) track('Open item', { kind: e.kind === 'directory' ? 'Folder' : 'File', view });
+  openEntry(e).catch(fail);
 });
 content.addEventListener('contextmenu', (ev) => {
   ev.preventDefault();
@@ -1767,10 +1799,10 @@ content.addEventListener('contextmenu', (ev) => {
   const n = ev.target.closest('[data-key]');
   if (n) {
     if (!selection.has(n.dataset.key)) clickSelect(n.dataset.key, {});
-    showMenu(itemMenu(entryByKey(n.dataset.key)), ev.clientX, ev.clientY);
+    showMenu(itemMenu(entryByKey(n.dataset.key)), ev.clientX, ev.clientY, finderMenuPick('Item menu'));
   } else {
     if (selection.size) { selection = new Set(); syncSelection(); }
-    showMenu(backgroundMenu(), ev.clientX, ev.clientY);
+    showMenu(backgroundMenu(), ev.clientX, ev.clientY, finderMenuPick('Background menu'));
   }
 });
 
@@ -1892,7 +1924,7 @@ win.addEventListener('drop', async (ev) => {
     if (!handles.length) return;
     if (!place || onSidebar) {
       const dir = handles.find((h) => h.kind === 'directory');
-      if (dir) return await addPlace(dir);
+      if (dir) return await addPlace(dir, 'Drop');
       throw finderError('Drop a folder to add it to the sidebar.', 'Only folders can be added to the sidebar.');
     }
     if (tagMode) throw finderError('Items can’t be copied here.', 'Open a folder, then drop items onto it.');
