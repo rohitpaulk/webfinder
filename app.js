@@ -160,11 +160,11 @@ function iconHTML(e) {
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // ---------- Alerts and errors ----------
-function macAlert({ title, message, buttons = ['OK'], primary = buttons.length - 1, cancel = 0, destructive = -1 }) {
+function macAlert({ title, message, icon = FINDER, buttons = ['OK'], primary = buttons.length - 1, cancel = 0, destructive = -1 }) {
   return new Promise((resolve) => {
     const overlay = make('div', 'alert-overlay');
     const box = make('div', 'alert');
-    box.innerHTML = `<div class="alert-icon">${FINDER}</div>`;
+    box.innerHTML = `<div class="alert-icon">${icon}</div>`;
     box.append(make('div', 'alert-title', title));
     if (message) box.append(make('div', 'alert-msg', message));
     const bar = make('div', 'alert-buttons');
@@ -1412,6 +1412,16 @@ $('action').onclick = () => { const r = $('action').getBoundingClientRect(); sho
 $('ql-close').onclick = closeQL;
 $('ql-open').onclick = () => qlUrl && window.open(qlUrl, '_blank');
 $('info-close').onclick = closeInfo;
+
+// Easter egg: the menu-bar battery is at 1%, and clicking it warns you like macOS's low-battery alert.
+const LOW_BATTERY = '<svg viewBox="0 0 64 64"><rect x="5" y="19" width="48" height="26" rx="8" fill="none" stroke="currentColor" stroke-width="3"/><rect x="9.5" y="23.5" width="5" height="17" rx="3" fill="#ff3b30"/><path d="M56.5 27v10a5 5 0 0 0 0-10z" fill="currentColor"/></svg>';
+const battery = document.querySelector('.mb-icon.battery');
+battery.onclick = async () => {
+  if (battery.classList.contains('open')) return;
+  battery.classList.add('open');
+  await macAlert({ icon: LOW_BATTERY, title: 'if you dont get a charger NOW this webpage will DIE', message: 'Battery Level: 1%' });
+  battery.classList.remove('open');
+};
 
 function openSearch() {
   $('search').classList.add('open');

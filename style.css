@@ -43,6 +43,8 @@ svg { display: block; }
 .mb-icon { padding: 0 8px; height: 22px; display: flex; align-items: center; }
 .mb-icon svg { width: 16px; height: 16px; }
 .mb-icon.battery svg { width: 25px; height: 12px; }
+.mb-icon.battery { border-radius: 5px; }
+.mb-icon.battery.open { background: rgba(255, 255, 255, .24); }
 .clock { padding: 0 6px 0 9px; white-space: pre; }
 
 /* ---------- Window (macOS Tahoe) ---------- */
@@ -244,6 +246,7 @@ svg { display: block; }
   box-shadow: 0 0 0 .5px rgba(0, 0, 0, .25), inset 0 0 0 .5px rgba(255, 255, 255, .6), 0 22px 60px rgba(0, 0, 0, .38);
 }
 .alert-icon svg { width: 64px; height: 64px; margin: 0 auto 14px; }
+.alert-icon { color: rgba(0, 0, 0, .42); }
 .alert-title { font-size: 13px; font-weight: 700; line-height: 16px; word-wrap: break-word; }
 .alert-msg { margin-top: 8px; font-size: 11px; line-height: 14px; color: rgba(0, 0, 0, .85); }
 .alert-buttons { display: flex; gap: 8px; margin-top: 20px; }
@@ -440,6 +443,7 @@ svg { display: block; }
 
   .alert { background: rgba(44, 44, 48, .97); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .6), inset 0 0 0 .5px rgba(255, 255, 255, .16), 0 22px 60px rgba(0, 0, 0, .55); }
   .alert-msg { color: rgba(255, 255, 255, .8); }
+  .alert-icon { color: rgba(255, 255, 255, .55); }
   .abtn { background: rgba(255, 255, 255, .16); color: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3), 0 .5px 1.5px rgba(0, 0, 0, .3); }
   .abtn:active { background: rgba(255, 255, 255, .24); }
   .abtn.primary { background: linear-gradient(#2b8bff, #0a6fea); }
