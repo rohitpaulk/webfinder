@@ -55,8 +55,10 @@ function tick() {
 tick();
 setInterval(tick, 5000);
 
-if (!('showDirectoryPicker' in window)) {
-  $('unsupported').hidden = false;
+// Phones get their own notice: no phone browser can open local folders, so "use Chrome" wouldn't help.
+const phone = navigator.userAgentData?.mobile || /iPhone|iPod|Android.+Mobile/.test(navigator.userAgent);
+if (phone || !('showDirectoryPicker' in window)) {
+  $(phone ? 'mobile' : 'unsupported').hidden = false;
   $('window').hidden = true;
   throw new Error('File System Access API not supported');
 }
