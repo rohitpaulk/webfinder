@@ -3,6 +3,11 @@
   --accent: #0a7aff;
   --sel: #0064e1;
   --hair: rgba(0, 0, 0, .09);
+  /* Finder and Trash icons (light appearance) */
+  --fi-bg1: #ffffff; --fi-bg2: #e4e7ec; --fi-feat-l: #1d1d1f; --fi-feat-r: #1d1d1f; --fi-rim: rgba(0, 0, 0, .1);
+  --tr-1: rgba(236, 239, 243, .92); --tr-2: rgba(196, 202, 210, .92); --tr-rim1: #f7f8fa; --tr-rim2: #d3d8de; --tr-edge: rgba(0, 0, 0, .22); --tr-glint: rgba(255, 255, 255, .9);
+  --dock-bg: rgba(255, 255, 255, .28); --dock-edge: rgba(255, 255, 255, .45); --dock-dot: rgba(0, 0, 0, .6);
+  --tip-bg: rgba(236, 236, 238, .92); --tip-fg: rgba(0, 0, 0, .85);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -246,20 +251,20 @@ svg { display: block; }
 
 /* ---------- Dock ---------- */
 .dock {
-  position: fixed; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 40;
-  display: flex; align-items: center; gap: 6px; padding: 5px 8px 7px; border-radius: 22px;
-  background: rgba(255, 255, 255, .24); backdrop-filter: blur(40px) saturate(1.6);
-  box-shadow: 0 0 0 .5px rgba(0, 0, 0, .22), inset 0 0 0 .5px rgba(255, 255, 255, .4), 0 10px 30px rgba(0, 0, 0, .25);
+  position: fixed; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: 4px; padding: 6px 7px; border-radius: 26px;
+  background: var(--dock-bg); backdrop-filter: blur(30px) saturate(1.5);
+  box-shadow: inset 0 0 0 1px var(--dock-edge), 0 0 0 .5px rgba(0, 0, 0, .25), 0 10px 30px rgba(0, 0, 0, .25);
 }
-.dock-app { position: relative; width: 56px; height: 56px; }
-.dock-app svg { width: 56px; height: 56px; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
-.dock-app.running::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: rgba(0, 0, 0, .55); }
+.dock-app { position: relative; width: 58px; height: 58px; padding-bottom: 2px; }
+.dock-app svg { width: 58px; height: 58px; filter: drop-shadow(0 1.5px 2.5px rgba(0, 0, 0, .3)); }
+.dock-app.running::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--dock-dot); }
 .dock-app:hover::before {
-  content: attr(data-name); position: absolute; left: 50%; bottom: 72px; transform: translateX(-50%);
-  padding: 3px 10px; border-radius: 6px; white-space: nowrap; font-size: 13px; color: rgba(0, 0, 0, .85);
-  background: rgba(240, 240, 242, .9); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .2), 0 4px 12px rgba(0, 0, 0, .2);
+  content: attr(data-name); position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%);
+  padding: 5px 12px; border-radius: 9px; white-space: nowrap; font-size: 14px; font-weight: 500; color: var(--tip-fg);
+  background: var(--tip-bg); backdrop-filter: blur(20px); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .25), 0 4px 14px rgba(0, 0, 0, .25);
 }
-.dock-sep { width: 1px; height: 48px; margin: 0 4px; background: rgba(0, 0, 0, .22); }
+.dock-sep { width: 1px; height: 50px; margin: 0 8px; background: var(--dock-edge); }
 
 /* ---------- Tags, cut items, drop targets ---------- */
 .tagdots { display: inline-flex; margin-left: 6px; flex: none; }
