@@ -19,8 +19,8 @@
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; overflow: hidden; }
 body {
-  font: 13px/1.25 var(--font); color: #1d1d1f; letter-spacing: -.01em;
-  -webkit-font-smoothing: antialiased; user-select: none; cursor: default;
+  font: 13px/1.25 var(--font); color: #1d1d1f;
+  /* Default smoothing: macOS thickens glyphs slightly, as in Finder; 'antialiased' renders them thinner. */ user-select: none; cursor: default;
   background: #1a1f6e url(wallpaper.jpg) center / cover no-repeat;
 }
 button { font: inherit; color: inherit; cursor: default; }
@@ -106,7 +106,7 @@ svg { display: block; }
 #group { padding: 0 4.5px; min-width: 0; }
 .pill:has(> #group) { margin-right: 1.5px; }
 .nav .tb { min-width: 31.5px; }
-.title { margin-left: -4px; font-size: 15px; font-weight: 700; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+.title { margin-left: -4px; font-size: 15px; font-weight: 620; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
 .window.inactive .title { opacity: .45; }
 .spacer { flex: 1; }
 /* Per-button widths measured from Finder: the glyphs aren't evenly spaced in the capsule. */
@@ -183,7 +183,7 @@ svg { display: block; }
 .cicon { width: calc(var(--isz) + 11px); height: calc(var(--isz) + 3px); margin-top: 2px; padding: 4px; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
 .cicon .ico { width: var(--isz); height: var(--isz); }
 .cicon img.thumb { width: auto; height: auto; max-width: calc(var(--isz) - 9px); max-height: calc(var(--isz) - 9px); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
-.cname { max-width: max(104px, calc(var(--isz) + 35px)); padding: 1px 6px; border-radius: 5px; font-size: 13px; line-height: 16px; text-align: center; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cname { margin-top: .5px; max-width: max(104px, calc(var(--isz) + 35px)); padding: 1px 6px; border-radius: 5px; font-size: 12px; line-height: 15px; text-align: center; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cell.selected .cicon { background: rgba(0, 0, 0, .1); }
 .cell.selected .cname { background: var(--sel); color: #fff; }
 .window.inactive .cell.selected .cname { background: #dcdcdc; color: inherit; }
