@@ -1387,6 +1387,12 @@ $('forward').onclick = () => goForward()?.catch?.(fail);
 $('tl-close').onclick = $('tl-min').onclick = hideWindow;
 $('tl-zoom').onclick = zoomWindow;
 $('dock-finder').onclick = showWindow;
+// Dock name tooltips: one shape for capsule and pointer, so the glass has no seam where they meet.
+document.querySelectorAll('.dock-app').forEach((app) => {
+  const tip = app.appendChild(make('span', 'dock-tip', app.dataset.name));
+  const w = tip.offsetWidth, c = w / 2;
+  tip.style.clipPath = `path('M13 0H${w - 13}A13 13 0 0 1 ${w - 13} 26H${c + 13}C${c + 9.5} 26 ${c + 8.5} 26.4 ${c + 7.5} 27L${c + 1.25} 32Q${c} 33.2 ${c - 1.25} 32L${c - 7.5} 27C${c - 8.5} 26.4 ${c - 9.5} 26 ${c - 13} 26H13A13 13 0 0 1 13 0Z')`;
+});
 document.querySelectorAll('.viewseg [data-view]').forEach((b) => { b.onclick = () => setView(b.dataset.view).catch(fail); });
 // Icon size slider in the status bar, like Finder's: scales icon view and is remembered.
 function setIconSize(px) {

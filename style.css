@@ -14,7 +14,7 @@
   --fi-bg1: #ffffff; --fi-bg2: #e4e7ec; --fi-feat-l: #1d1d1f; --fi-feat-r: #1d1d1f; --fi-rim: rgba(0, 0, 0, .1);
   --tr-1: rgba(236, 239, 243, .92); --tr-2: rgba(196, 202, 210, .92); --tr-rim1: #f7f8fa; --tr-rim2: #d3d8de; --tr-edge: rgba(0, 0, 0, .22); --tr-glint: rgba(255, 255, 255, .9);
   --dock-bg: rgba(255, 255, 255, .28); --dock-edge: rgba(255, 255, 255, .45); --dock-sep: rgba(0, 0, 0, .35); --dock-dot: rgba(0, 0, 0, .75);
-  --tip-bg: rgba(236, 236, 238, .92); --tip-fg: rgba(0, 0, 0, .85);
+  --tip-bg: rgba(255, 255, 255, .55); --tip-fg: rgba(0, 0, 0, .85);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -285,6 +285,10 @@ svg { display: block; }
 .dock {
   position: fixed; left: 50%; bottom: 5px; transform: translateX(-50%); z-index: 40;
   display: flex; align-items: center; padding: 0 8px; border-radius: 21px;
+}
+/* The glass is a layer behind the icons: on the Dock itself it would stop the tooltips' own glass from seeing the wallpaper. */
+.dock::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
   background: var(--dock-bg); backdrop-filter: blur(30px) saturate(1.5);
   box-shadow: inset 0 0 0 1px var(--dock-edge), 0 0 0 .5px rgba(0, 0, 0, .25), 0 10px 30px rgba(0, 0, 0, .25);
 }
@@ -293,11 +297,17 @@ svg { display: block; }
 .dock-app svg { width: 44.8px; height: 44.8px; margin: 3.6px; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .25)); }
 .dock-app img { display: block; width: 52px; height: 52px; -webkit-user-drag: none; }
 .dock-app.running::after { content: ""; position: absolute; left: 50%; bottom: 4.25px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--dock-dot); }
-.dock-app:hover::before {
-  content: attr(data-name); position: absolute; left: 50%; bottom: 86px; transform: translateX(-50%);
-  padding: 5px 12px; border-radius: 9px; white-space: nowrap; font-size: 14px; font-weight: 500; color: var(--tip-fg);
-  background: var(--tip-bg); backdrop-filter: blur(20px); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .25), 0 4px 14px rgba(0, 0, 0, .25);
+/* App name above the icon: a 26pt glass capsule with a 7pt pointer ending 7.5pt above the Dock (shape set in app.js).
+   It appears at once and switches between icons at once, and only fades when the pointer leaves the Dock. */
+.dock-tip {
+  position: absolute; left: 50%; bottom: 79px; transform: translateX(-50%); pointer-events: none;
+  min-width: 42px; height: 33px; padding: 0 13px 7px; white-space: nowrap; text-align: center;
+  font-size: 14px; line-height: 26px; color: var(--tip-fg);
+  background: var(--tip-bg); backdrop-filter: blur(20px) saturate(2.2);
+  opacity: 0; transition: opacity .27s ease-in-out;
 }
+.dock-app:hover .dock-tip { opacity: 1; transition: none; }
+.dock:hover .dock-app:not(:hover) .dock-tip { transition: none; }
 .dock-sep { width: 1px; height: 54px; margin: 0 13px; background: var(--dock-sep); }
 
 /* ---------- Tags, cut items, drop targets ---------- */
